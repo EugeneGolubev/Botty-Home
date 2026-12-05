@@ -5,6 +5,9 @@
 - Найдено: hailo-ollama не принимает `tools`, поэтому интеграция Ollama в HA не работает ([TS-004](TROUBLESHOOTING.md#ts-004)); русские ответы моделей Hailo слабые.
 - Решение владельца: два входа — диспетчер Hailo и HA (ADR-014; ADR-009 частично заменено, уточнены ADR-012, ADR-013). Обновлены architecture, requirements (R01, R02, R11, R12, R16; новые R17, R18), roadmap (S04 — диспетчер Hailo, новый S11 — голос Hailo), inventory (N02, V04, M01–M05), PROGRESS; добавлен docs/stages/S04.md.
 
+## S04 (диспетчер Hailo) — 2026-12-05
+- Замер классификации на Hailo (24/40) → маршрут без LLM (уточнение ADR-014, R17). Добавлен `dispatcher/` (Python, только стандартная библиотека, тесты unittest), установлен на N02 как botty-dispatcher.service, порт 8100, токен в /etc/botty-dispatcher.env. Проверка: /health, 401 без токена, маршруты template / ha (HA не настроен → понятная ошибка) / pc / cloud. Обновлены architecture, requirements, inventory (V07), TS-004, PROGRESS, S04.
+
 ## S02 (Home Assistant) — 2026-12-05
 - N01: создан compose-проект homeassistant (~/homeassistant), запущен HA Container 2026.12.0 (host network, тег закреплен, watchtower отключен меткой). Проверка: контейнер Up, RestartCount 0, HTTP 302 на 8123 с N01 и с ПК, ошибок в логах нет; бот (V01) и Plex (V02) работают, их контейнеры не трогались. Свободное место на SSD N01: 23 → 20 ГБ.
 - Владелец прошел onboarding (проверено через `/api/onboarding`).
