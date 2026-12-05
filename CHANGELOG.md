@@ -2,6 +2,7 @@
 
 ## S02 (Home Assistant) — 2026-12-05
 - N01: создан compose-проект homeassistant (~/homeassistant), запущен HA Container 2026.12.0 (host network, тег закреплен, watchtower отключен меткой). Проверка: контейнер Up, RestartCount 0, HTTP 302 на 8123 с N01 и с ПК, ошибок в логах нет; бот (V01) и Plex (V02) работают, их контейнеры не трогались. Свободное место на SSD N01: 23 → 20 ГБ.
+- Владелец прошел onboarding (проверено через `/api/onboarding`).
 - Добавлен docs/stages/S02.md; обновлены inventory (N01, V03) и PROGRESS.
 
 ## S01 §6 (подписки, установка) — 2026-12-05
