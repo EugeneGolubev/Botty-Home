@@ -4,7 +4,7 @@
 ## 1. Узлы
 | Узел | Компоненты | Режим работы |
 |---|---|---|
-| Raspberry Pi (HA-хост) | Home Assistant Container; при необходимости Mosquitto и Zigbee2MQTT. Старый Pi или Pi 5 — решается на выходе S01 (ADR-002) | Всегда включен |
+| Raspberry Pi (HA-хост) | Home Assistant Container; при необходимости Mosquitto и Zigbee2MQTT. «Старый» Pi (N01, тоже Pi 5 8 ГБ, NVMe) — выбран на S01 (ADR-002) | Всегда включен |
 | Raspberry Pi 5 | AI HAT+ 2 (Hailo-10H), hailo-ollama; bridge для подписок (если его разместят здесь) | Всегда включен |
 | Windows ПК | LM Studio (локальные LLM), ComfyUI (картинки, позже) | По требованию (ADR-005) |
 | Подписки | Claude, ChatGPT, Gemini через официальные клиенты/CLI; без платных API (ADR-010) | По явному выбору |
