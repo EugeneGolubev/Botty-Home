@@ -82,7 +82,6 @@ def _plural(n: int, one: str, few: str, many: str) -> str:
 _PROVIDERS = {
     "claude": r"claude|клод",
     "chatgpt": r"chat ?gpt|чат ?гпт|чат ?джипити|gpt|джипити",
-    "gemini": r"gemini|джемини|гемини",
 }
 _CLOUD_RE = re.compile(
     r"^\s*(?:спроси|спросить|узнай у|через)\s+(" + "|".join(_PROVIDERS.values()) + r")\b[\s,:.!?-]*")

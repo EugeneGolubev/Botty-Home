@@ -69,7 +69,7 @@ class Cloud(unittest.TestCase):
         self.assertEqual(d.parse_cloud("Спроси Claude, как дела у Марса?"), ("claude", "как дела у марса?"))
         self.assertEqual(d.parse_cloud("спроси чат джипити: что такое zigbee"), ("chatgpt", "что такое zigbee"))
         self.assertEqual(d.parse_cloud("через gpt переведи hello"), ("chatgpt", "переведи hello"))
-        self.assertEqual(d.parse_cloud("Спроси гемини про погоду")[0], "gemini")
+        self.assertIsNone(d.parse_cloud("Спроси гемини про погоду"))  # Gemini не используется
         self.assertIsNone(d.parse_cloud("Включи свет"))
 
     def _resp(self, code, body):
