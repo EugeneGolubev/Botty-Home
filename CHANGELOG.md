@@ -1,5 +1,8 @@
 # История изменений
 
+## S01 §6 (подписки) — 2026-12-05
+- Добавлен docs/subscriptions.md: условия, лимиты, headless-вход и установка на Windows для Claude Code, Codex CLI, Antigravity CLI (Gemini CLI для AI Pro отключен 2026-06-18). Предложен ADR-013; обновлены inventory (C01–C03), architecture (§3–4), PROGRESS (Q03). На устройствах ничего не менялось.
+
 ## S01 (диагностика) — 2026-12-05
 - docs/inventory.md заполнен проверенными данными ПК, N01, N02; TROUBLESHOOTING: TS-001 (решена), TS-002, TS-003; ADR-002: владелец выбрал хост HA — N01; docs/architecture.md уточнен; PROGRESS обновлен.
 - На ПК для доступа к Pi владелец включил службу ssh-agent (Manual) и добавил ключ (TS-001). На Pi ничего не менялось.
