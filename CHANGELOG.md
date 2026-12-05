@@ -1,5 +1,8 @@
 # История изменений
 
+## S01 §6 (подписки, установка) — 2026-12-05
+- Владелец установил на ПК Claude Code, Codex CLI и Antigravity CLI и вошел в подписки. Обновлены inventory (C01–C03) и PROGRESS. Агентом не проверялось: доступа к ПК в этот момент не было.
+
 ## S01 §6 (подписки) — 2026-12-05
 - Добавлен docs/subscriptions.md: условия, лимиты, headless-вход и установка на Windows для Claude Code, Codex CLI, Antigravity CLI (Gemini CLI для AI Pro отключен 2026-06-18). Предложен ADR-013; обновлены inventory (C01–C03), architecture (§3–4), PROGRESS (Q03). На устройствах ничего не менялось.
 

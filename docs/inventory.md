@@ -33,9 +33,9 @@
 ## Подписки (без платных API, ADR-010)
 | ID | Провайдер | Подписка | Официальный клиент/CLI | Условия для личной автоматизации (ссылка, дата) | Статус |
 |---|---|---|---|---|---|
-| C01 | Anthropic | Claude Pro ($20) | Claude Code, `claude -p` (desktop-приложение есть; CLI `claude` в PATH не найден) | Разрешено для немодифицированного CLI, только владельцу; лимиты 5 ч + неделя, общие с claude.ai ([подробно](subscriptions.md#claude-pro--claude-code), 2026-12-05) | Условия проверены; CLI не установлен |
-| C02 | OpenAI | ChatGPT Plus ($20) | Codex CLI, `codex exec` (в PATH ПК не найден) | Разрешено, `codex exec` входит в Plus; лимиты 5 ч по моделям + возможен недельный ([подробно](subscriptions.md#chatgpt-plus--codex-cli), 2026-12-05) | Условия проверены; CLI не установлен |
-| C03 | Google | Google AI Pro ($20) | **Antigravity CLI**, `agy -p` (Gemini CLI для AI Pro отключен 2026-06-18) | Условно: headless разрешен, но не как «inference backend» → только разовые задачи ([подробно](subscriptions.md#google-ai-pro--antigravity-cli), 2026-12-05) | Условия проверены; CLI не установлен |
+| C01 | Anthropic | Claude Pro ($20) | Claude Code, `claude -p` (desktop-приложение есть; CLI `claude` в PATH не найден) | Разрешено для немодифицированного CLI, только владельцу; лимиты 5 ч + неделя, общие с claude.ai ([подробно](subscriptions.md#claude-pro--claude-code), 2026-12-05) | Условия проверены; CLI установлен и вход выполнен (со слов владельца, 2026-12-05; агентом не проверялось) |
+| C02 | OpenAI | ChatGPT Plus ($20) | Codex CLI, `codex exec` (в PATH ПК не найден) | Разрешено, `codex exec` входит в Plus; лимиты 5 ч по моделям + возможен недельный ([подробно](subscriptions.md#chatgpt-plus--codex-cli), 2026-12-05) | Условия проверены; CLI установлен и вход выполнен (со слов владельца, 2026-12-05; агентом не проверялось) |
+| C03 | Google | Google AI Pro ($20) | **Antigravity CLI**, `agy -p` (Gemini CLI для AI Pro отключен 2026-06-18) | Условно: headless разрешен, но не как «inference backend» → только разовые задачи ([подробно](subscriptions.md#google-ai-pro--antigravity-cli), 2026-12-05) | Условия проверены; CLI установлен и вход выполнен (со слов владельца, 2026-12-05; агентом не проверялось) |
 
 ## Zigbee
 | ID | Устройство | Кол-во | Известно | Проверить |
