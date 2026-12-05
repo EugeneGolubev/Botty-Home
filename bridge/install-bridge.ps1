@@ -30,7 +30,7 @@ if (-not (Test-Path $envFile)) {
         "CLAUDE_MODEL=sonnet",
         "CODEX_MODEL=gpt-6-luna",
         "GEMINI_MODEL=",
-        "BRIDGE_PROVIDERS=claude,chatgpt,gemini"
+        "BRIDGE_PROVIDERS=claude,chatgpt"
     ) | Set-Content -Encoding utf8 $envFile
     Remove-Variable token
     icacls $envFile /inheritance:r /grant:r "$($env:USERNAME):(R,W)" | Out-Null

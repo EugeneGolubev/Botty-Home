@@ -1,4 +1,4 @@
-# Botty Home S06: явный вопрос подписке. Без этих слов запрос в облако не уходит (ADR-010, R07).
+# Botty Home S06: явный вопрос подписке (Claude, ChatGPT; Gemini не используется — решение владельца 2026-12-06). Без этих слов запрос в облако не уходит (ADR-010, R07).
 language: "ru"
 intents:
   BottyAskSubscription:
@@ -13,7 +13,5 @@ lists:
         out: "claude"
       - in: "(chatgpt|chat gpt|чатгпт|чат gpt|чат джипити|чатджипити|gpt|джипити)"
         out: "chatgpt"
-      - in: "(gemini|джемини|гемини)"
-        out: "gemini"
   query:
     wildcard: true
