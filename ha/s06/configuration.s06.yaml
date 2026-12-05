@@ -1,0 +1,34 @@
+
+# --- Botty Home S06: мост подписок на ПК (ADR-013). Фразы «спроси Claude/ChatGPT/Gemini …» ---
+# Секреты (адрес моста и токен) — в secrets.yaml: botty_bridge_ask_url, botty_bridge_auth.
+rest_command:
+  botty_bridge_ask:
+    url: !secret botty_bridge_ask_url
+    method: post
+    headers:
+      Authorization: !secret botty_bridge_auth
+    content_type: "application/json; charset=utf-8"
+    payload: '{{ {"provider": provider, "text": text} | to_json }}'
+    timeout: 100
+
+intent_script:
+  BottyAskSubscription:
+    description: "Явный вопрос подписке (Claude, ChatGPT, Gemini) через мост на ПК"
+    action:
+      - variables:
+          result: {}
+      - action: rest_command.botty_bridge_ask
+        data:
+          provider: "{{ provider }}"
+          text: "{{ query }}"
+        response_variable: result
+        continue_on_error: true
+      - stop: ""
+        response_variable: result
+    speech:
+      text: >-
+        {% set c = action_response.content if action_response is mapping and action_response.content is defined else none %}
+        {% if c is mapping and c.answer is defined %}{{ c.answer }}
+        {% elif action_response is mapping and action_response.status is defined %}Мост подписок ответил ошибкой {{ action_response.status }}.
+        {% else %}ПК с подписками недоступен: он выключен или мост не запущен.{% endif %}
+# --- /Botty Home S06 ---
