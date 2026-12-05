@@ -51,8 +51,9 @@ PC_UNAVAILABLE = ("Это вопрос для большой модели на �
 CLOUD_UNAVAILABLE = "Подписки (Claude, ChatGPT) пока не подключены (этап S06)."
 HA_UNAVAILABLE = "Home Assistant сейчас недоступен, команду выполнить не могу."
 
-# HA отвечает этими кодами, когда запрос не про дом -> идем дальше по цепочке.
-HA_NOT_MINE = {"no_intent_match", "no_valid_targets"}
+# HA отвечает этим кодом, когда запрос не про дом -> идем дальше по цепочке.
+# no_valid_targets («Нет зоны кухне») — запрос про дом, но устройство не найдено: отдаем ответ HA.
+HA_NOT_MINE = {"no_intent_match"}
 
 
 def _norm(text: str) -> str:
