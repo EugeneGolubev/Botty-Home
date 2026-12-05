@@ -1,0 +1,35 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets.yaml
+**/secrets/
+*token*
+!**/*token*.md
+
+# Home Assistant runtime data
+ha/config/.storage/
+ha/config/home-assistant_v2.db*
+ha/config/*.log*
+ha/config/backups/
+*.db
+*.sqlite*
+
+# Logs, caches
+*.log
+logs/
+__pycache__/
+.venv/
+node_modules/
+
+# Model weights and large media
+*.gguf
+*.safetensors
+*.ckpt
+*.hef
+models/
+
+# Office temp files
+~$*
