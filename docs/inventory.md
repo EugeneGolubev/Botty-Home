@@ -5,18 +5,18 @@
 | ID | Узел | Известно (со слов, не проверено) | Проверить | Статус |
 |---|---|---|---|---|
 | N01 | «Старый» Pi (PI-OLD) | Проверено 2026-12-05: **Raspberry Pi 5 Model B Rev 1.0**, RAM 8 ГБ (доступно 6.2 ГБ); Debian 12 bookworm, ядро 6.12.87, **arm64 / 64 бит**; носитель **NVMe SSD Samsung 256 ГБ**, занято 199 ГБ, свободно 23 ГБ (90%) → после установки HA 20 ГБ (92%, 2026-12-05), из них 188 ГБ — медиатека Plex/qBittorrent в /var/lib/plexmediaserver; Docker: образы 3.4 ГБ, build cache 1.1 ГБ (0.9 ГБ можно освободить); 56 °C, throttled=0x0; аптайм 51 день, load 0.15; Docker 29.5.3, Compose v5.1.4; Ethernet и Wi-Fi подключены одновременно в одной подсети (два адреса) | Почему два интерфейса; освободить место до S02 | Проверено |
-| N02 | Pi 5 с AI HAT+ 2 (PI-AI) | Проверено 2026-12-05: Raspberry Pi 5 Model B Rev 1.1, RAM 8 ГБ; **Debian 13 trixie**, ядро 6.18.34, arm64 / 64 бит; **microSD 117 ГБ**, свободно 95 ГБ; 34 °C, throttled=0x0; аптайм 41 мин (недавно перезагружен); **Docker не установлен**; только Wi-Fi (eth0 без кабеля); слушает только 22 и 111; Hailo-10H виден в lspci, HailoRT 5.1.1, но устройство недоступно — [TS-002](../TROUBLESHOOTING.md#ts-002); ПК пингуется | Hailo, hailo-ollama (не установлен как пакет) | Проверено |
+| N02 | Pi 5 с AI HAT+ 2 (PI-AI) | Проверено 2026-12-05: Raspberry Pi 5 Model B Rev 1.1, RAM 8 ГБ; **Debian 13 trixie**, ядро 6.18.34, arm64 / 64 бит; **microSD 117 ГБ**, свободно 95 ГБ; 34 °C, throttled=0x0; аптайм 41 мин (недавно перезагружен); **Docker не установлен**; только Wi-Fi (eth0 без кабеля); слушает только 22 и 111; Hailo-10H виден в lspci, HailoRT 5.1.1, но устройство недоступно — [TS-002](../TROUBLESHOOTING.md#ts-002); ПК пингуется. **S04 (2026-12-05):** `no_power_mode=Y` для hailo1x_pci (/etc/modprobe.d/hailo1x.conf), Hailo-10H работает (D0, FW 5.1.1); слушает также 8000 (hailo-ollama). В очереди apt 418 обновлений, включая ядро 6.18.65 — не применялись | Обновление ядра — отдельным шагом с проверкой Hailo | Проверено |
 | N03 | Windows ПК | Проверено 2026-12-05: Windows 11 Pro 10.0.26300 x64; i7-12700KF (12 ядер / 20 потоков); RAM 32 ГБ; RTX 5070 Ti 16 ГБ VRAM, драйвер 621.24; диски C: 127 ГБ свободно, D: 45 ГБ свободно; Ethernet 1 Гбит/с (Realtek 2.5GbE), адрес по DHCP (псевдоним PC); сон S3, гибернация, быстрый запуск; WoL Magic Packet в драйвере включен, BIOS — ? | BIOS WoL, DHCP-резервация, версия ComfyUI | Частично проверено |
 | N04 | Аудио | Покупки отложены | Микрофон, динамики (S10) | План |
 
 ## Модели
 | ID | Узел | Модель | Backend | Проверить | Статус |
 |---|---|---|---|---|---|
-| M01 | Pi 5 | deepseek_r1_distill_qwen:1.5b | hailo-ollama | Точный ID, контекст, русский, tools | Со слов; на 2026-12-05 сервер не запущен |
-| M02 | Pi 5 | llama3.2:3b | hailo-ollama | то же | Со слов; на 2026-12-05 сервер не запущен |
-| M03 | Pi 5 | qwen2.5-coder:1.5b | hailo-ollama | то же | Со слов; на 2026-12-05 сервер не запущен |
-| M04 | Pi 5 | qwen2.5-instruct:1.5b | hailo-ollama | то же | Со слов; на 2026-12-05 сервер не запущен |
-| M05 | Pi 5 | qwen2:1.5b | hailo-ollama | то же | Со слов; на 2026-12-05 сервер не запущен |
+| M01 | Pi 5 | deepseek_r1_distill_qwen:1.5b | hailo-ollama | Русский | Установлена (в /usr/share/hailo-ollama, пакет hailo-gen-ai-model-zoo), не тестировалась; tools не поддерживаются ([TS-004](../TROUBLESHOOTING.md#ts-004)) |
+| M02 | Pi 5 | llama3.2:3b | hailo-ollama | — | Проверено 2026-12-05: отвечает, первая загрузка ~50 с, далее 5–14 с; русский плохой (смешивает языки) |
+| M03 | Pi 5 | qwen2.5-coder:1.5b | hailo-ollama | — | Установлена, не тестировалась |
+| M04 | Pi 5 | qwen2.5-instruct:1.5b | hailo-ollama | Точность классификации на наборе запросов | Проверено 2026-12-05: 1–2 с на короткий ответ (первый запрос ~12 с); русские ответы неверные; как классификатор — пригодна. Кандидат для диспетчера |
+| M05 | Pi 5 | qwen2:1.5b | hailo-ollama | — | Установлена, не тестировалась |
 | M06 | ПК | `lms ls` 2026-12-05 (9 моделей, 83 ГБ): google/gemma-4-12b (7.6 ГБ); gemma-4-26b-a4b-it-ultra-uncensored-heretic (13.3 ГБ); microsoft/phi-4-reasoning-plus 15B (9.1 ГБ, есть дубль phi-4-reasoning-plus); qwen/qwen3.5-9b (6.6 ГБ, есть дубль qwen3.5-9b); qwen/qwen3.6-27b (17.5 ГБ — больше 16 ГБ VRAM); qwen3.8-27b-uncensored (13.5 ГБ); эмбеддинг text-embedding-nomic-embed-text-v1.5 | LM Studio | Квантизация, контекст, tools, русский; JIT/TTL | Частично проверено |
 | M07 | ПК | модели изображений — ? | ComfyUI | Checkpoint, workflow, VRAM | Не проверено |
 
@@ -26,7 +26,7 @@
 | V01 | Telegram-бот (TelegramBotOnSteroids) | **N01** | Проверено 2026-12-05: compose-проект telegrambotonsteroids (~/TelegramBotOnSteroids), restart unless-stopped. Контейнеры: telegram-bot (Up 6 дней), vpn/gluetun (healthy, публикует 8080 — qBittorrent WebUI), qbittorrent, prowlarr (9696), jackett (9117), flaresolverr (8191), **watchtower — цикл перезапуска** ([TS-003](../TROUBLESHOOTING.md#ts-003)); также остановленный контейнер eloquent_clarke | Нужен ли watchtower |
 | V02 | Plex | **N01** | Проверено 2026-12-05: нативный пакет plexmediaserver 1.43.2.10687 (systemd), порт 32400 | Нагрузка при транскодировании |
 | V03 | Home Assistant | **N01** | Установлен 2026-12-05 (S02): HA Container **2026.12.0** (тег закреплен), compose-проект homeassistant в ~/homeassistant, конфиг в ./config, host network, privileged, restart unless-stopped, метка watchtower.enable=false; порт 8123, ответ 302 → onboarding из LAN; RestartCount 0, ошибок в логах нет; ~5% CPU в простое. Порядок установки и отката — [S02](stages/S02.md) | Onboarding пройден владельцем (2026-12-05); место ≥40 ГБ |
-| V04 | hailo-ollama | N02 | 2026-12-05: порт 8000 не слушается, пакета ollama нет; установлены h10-hailort 5.1.1, hailo-gen-ai-model-zoo 5.1.1, hailo-tappas-core 5.1.0 | Как раньше запускался hailo-ollama |
+| V04 | hailo-ollama | N02 | Запущен 2026-12-05 (S04): /usr/bin/hailo-ollama 0.5.1 из пакета hailo-gen-ai-model-zoo 5.1.1, systemd-сервис hailo-ollama.service (не root, WorkingDirectory /var/lib/hailo-ollama, автозапуск), порт 8000 на всех интерфейсах, доступен из LAN; конфиг /etc/xdg/hailo-ollama/hailo-ollama.json. API Ollama без tools ([TS-004](../TROUBLESHOOTING.md#ts-004)) | Ограничить доступ к 8000 только N02/N01 при появлении диспетчера |
 | V05 | LM Studio | ПК | CLI `lms` установлен (commit 138dcff); сервер выключен (`lms status` → OFF, порт 1234 не слушается, 2026-12-05) | Версия приложения, порт при включении, JIT/TTL |
 | V06 | ComfyUI | ПК | Comfy Desktop (папки D:\Comfy, D:\Comfy-Desktop); не запущен, порт 8188 не слушается (2026-12-05) | Версия, checkpoint, workflow |
 
