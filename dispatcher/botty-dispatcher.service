@@ -1,0 +1,18 @@
+[Unit]
+Description=Botty Home dispatcher (entry point "Hailo", ADR-014)
+After=network-online.target hailo-ollama.service
+Wants=network-online.target
+
+[Service]
+User=<user>
+EnvironmentFile=/etc/botty-dispatcher.env
+ExecStart=/usr/bin/python3 /opt/botty-dispatcher/botty_dispatcher.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

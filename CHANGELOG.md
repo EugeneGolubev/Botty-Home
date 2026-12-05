@@ -1,10 +1,16 @@
 # История изменений
 
+## S04 (диспетчер ↔ мост подписок) — 2026-12-06
+- Диспетчер: «Спроси Claude / ChatGPT» → мост подписок на ПК (S06 §4), Gemini исключен. На N02 обновлен код, в env добавлены BRIDGE_URL/BRIDGE_TOKEN, сделаны .bak-копии. Проверка: Claude ответил через диспетчер за 41 с. Тесты: 13 OK.
+
 ## S06 (подписки) — 2026-12-05
 - ПК: установлен мост подписок `bridge/botty_bridge.py` (задача Планировщика «Botty Bridge», порт 8200, токен и список адресов Pi вне git). Проверка: три CLI отвечают через `/ask`, отказываются читать файлы и выполнять команды; `/v1/chat/completions` держит контекст; доступ с N01 (200, без токена 401); 13 юнит-тестов.
 - N01 (HA): бэкап конфига, добавлены rest_command, intent_script и custom sentences «спроси Claude/ChatGPT/Gemini …», HA перезапущен, ошибок нет.
 - 2026-12-06: Gemini выключен в мосте и убран из фраз HA (решение владельца), HA перезапущен; вариант «мост на N01» записан в roadmap.
 - Документы: docs/stages/S06.md, ADR-013 принят, ADR-015, TS-005, TS-006, inventory (V08, C01–C03), architecture §4, subscriptions, PROGRESS.
+
+## S04 (диспетчер Hailo) — 2026-12-05
+- Замер классификации на Hailo (24/40) → маршрут без LLM (уточнение ADR-014, R17). Добавлен `dispatcher/` (Python, только стандартная библиотека, тесты unittest), установлен на N02 как botty-dispatcher.service, порт 8100, токен в /etc/botty-dispatcher.env. Проверка: /health, 401 без токена, маршруты template / ha (HA не настроен → понятная ошибка) / pc / cloud. Обновлены architecture, requirements, inventory (V07), TS-004, PROGRESS, S04.
 
 ## S04 (Hailo, часть 1) — 2026-12-05
 - N02: `/etc/modprobe.d/hailo1x.conf` (`no_power_mode=Y`) и перезагрузка — Hailo-10H больше не засыпает ([TS-002](TROUBLESHOOTING.md#ts-002) решена). Создан systemd-сервис hailo-ollama (порт 8000, каталог /var/lib/hailo-ollama). Проверка: identify → HAILO10H, `/api/chat` отвечает, доступ с N01.
