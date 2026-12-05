@@ -1,5 +1,9 @@
 # История изменений
 
+## S01 (диагностика) — 2026-12-05
+- docs/inventory.md заполнен проверенными данными ПК, N01, N02; TROUBLESHOOTING: TS-001 (решена), TS-002, TS-003; ADR-002: владелец выбрал хост HA — N01; docs/architecture.md уточнен; PROGRESS обновлен.
+- На ПК для доступа к Pi владелец включил службу ssh-agent (Manual) и добавил ключ (TS-001). На Pi ничего не менялось.
+
 ## v0.2 — 2026-12-05
 - Документация переведена в Markdown (ADR-011): Architecture.pdf → docs/architecture.md, Requirements.docx → docs/requirements.md, Roadmap.xlsx → docs/roadmap.md, Inventory.xlsx → docs/inventory.md, Stage_01.md → docs/stages/S01.md. Оригиналы перенесены в archive/v0.1.
 - План пересобран под решения владельца: HA как ядро (ADR-009, заменяет ADR-003), подписки вместо платных API (ADR-010, заменяет ADR-006), Telegram позже (ADR-012); ADR-008 отложен.

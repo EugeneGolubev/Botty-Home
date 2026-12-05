@@ -4,38 +4,38 @@
 ## Узлы
 | ID | Узел | Известно (со слов, не проверено) | Проверить | Статус |
 |---|---|---|---|---|
-| N01 | Старый Raspberry Pi | Telegram-бот?, Plex, Docker, SSD | Модель, ОС, **разрядность (64 бит?)**, RAM, диск, порты, нагрузка; какой бот здесь работает | Не проверено |
-| N02 | Raspberry Pi 5 | AI HAT+ 2 (Hailo-10H), microSD; Hailo ранее работал. Репозиторий TelegramBotOnSteroids ориентирован на Pi 5 | ОС, RAM, диск/носитель, версии HailoRT, порт hailo-ollama; работает ли здесь бот | Не проверено |
-| N03 | Windows ПК | LM Studio, ComfyUI | GPU, VRAM, RAM, версии, сеть, Wake-on-LAN, режимы сна | Не проверено |
+| N01 | «Старый» Pi (PI-OLD) | Проверено 2026-12-05: **Raspberry Pi 5 Model B Rev 1.0**, RAM 8 ГБ (доступно 6.2 ГБ); Debian 12 bookworm, ядро 6.12.87, **arm64 / 64 бит**; носитель **NVMe SSD Samsung 256 ГБ**, занято 199 ГБ, свободно 23 ГБ (90%), из них 188 ГБ — медиатека Plex/qBittorrent в /var/lib/plexmediaserver; Docker: образы 3.4 ГБ, build cache 1.1 ГБ (0.9 ГБ можно освободить); 56 °C, throttled=0x0; аптайм 51 день, load 0.15; Docker 29.5.3, Compose v5.1.4; Ethernet и Wi-Fi подключены одновременно в одной подсети (два адреса) | Почему два интерфейса; освободить место до S02 | Проверено |
+| N02 | Pi 5 с AI HAT+ 2 (PI-AI) | Проверено 2026-12-05: Raspberry Pi 5 Model B Rev 1.1, RAM 8 ГБ; **Debian 13 trixie**, ядро 6.18.34, arm64 / 64 бит; **microSD 117 ГБ**, свободно 95 ГБ; 34 °C, throttled=0x0; аптайм 41 мин (недавно перезагружен); **Docker не установлен**; только Wi-Fi (eth0 без кабеля); слушает только 22 и 111; Hailo-10H виден в lspci, HailoRT 5.1.1, но устройство недоступно — [TS-002](../TROUBLESHOOTING.md#ts-002); ПК пингуется | Hailo, hailo-ollama (не установлен как пакет) | Проверено |
+| N03 | Windows ПК | Проверено 2026-12-05: Windows 11 Pro 10.0.26300 x64; i7-12700KF (12 ядер / 20 потоков); RAM 32 ГБ; RTX 5070 Ti 16 ГБ VRAM, драйвер 621.24; диски C: 127 ГБ свободно, D: 45 ГБ свободно; Ethernet 1 Гбит/с (Realtek 2.5GbE), адрес по DHCP (псевдоним PC); сон S3, гибернация, быстрый запуск; WoL Magic Packet в драйвере включен, BIOS — ? | BIOS WoL, DHCP-резервация, версия ComfyUI | Частично проверено |
 | N04 | Аудио | Покупки отложены | Микрофон, динамики (S10) | План |
 
 ## Модели
 | ID | Узел | Модель | Backend | Проверить | Статус |
 |---|---|---|---|---|---|
-| M01 | Pi 5 | deepseek_r1_distill_qwen:1.5b | hailo-ollama | Точный ID, контекст, русский, tools | Со слов |
-| M02 | Pi 5 | llama3.2:3b | hailo-ollama | то же | Со слов |
-| M03 | Pi 5 | qwen2.5-coder:1.5b | hailo-ollama | то же | Со слов |
-| M04 | Pi 5 | qwen2.5-instruct:1.5b | hailo-ollama | то же | Со слов |
-| M05 | Pi 5 | qwen2:1.5b | hailo-ollama | то же | Со слов |
-| M06 | ПК | текстовые модели — ? | LM Studio | ID, квантизация, VRAM, контекст, tools | Не проверено |
+| M01 | Pi 5 | deepseek_r1_distill_qwen:1.5b | hailo-ollama | Точный ID, контекст, русский, tools | Со слов; на 2026-12-05 сервер не запущен |
+| M02 | Pi 5 | llama3.2:3b | hailo-ollama | то же | Со слов; на 2026-12-05 сервер не запущен |
+| M03 | Pi 5 | qwen2.5-coder:1.5b | hailo-ollama | то же | Со слов; на 2026-12-05 сервер не запущен |
+| M04 | Pi 5 | qwen2.5-instruct:1.5b | hailo-ollama | то же | Со слов; на 2026-12-05 сервер не запущен |
+| M05 | Pi 5 | qwen2:1.5b | hailo-ollama | то же | Со слов; на 2026-12-05 сервер не запущен |
+| M06 | ПК | `lms ls` 2026-12-05 (9 моделей, 83 ГБ): google/gemma-4-12b (7.6 ГБ); gemma-4-26b-a4b-it-ultra-uncensored-heretic (13.3 ГБ); microsoft/phi-4-reasoning-plus 15B (9.1 ГБ, есть дубль phi-4-reasoning-plus); qwen/qwen3.5-9b (6.6 ГБ, есть дубль qwen3.5-9b); qwen/qwen3.6-27b (17.5 ГБ — больше 16 ГБ VRAM); qwen3.8-27b-uncensored (13.5 ГБ); эмбеддинг text-embedding-nomic-embed-text-v1.5 | LM Studio | Квантизация, контекст, tools, русский; JIT/TTL | Частично проверено |
 | M07 | ПК | модели изображений — ? | ComfyUI | Checkpoint, workflow, VRAM | Не проверено |
 
 ## Сервисы
 | ID | Сервис | Узел | Известно | Проверить |
 |---|---|---|---|---|
-| V01 | Telegram-бот (TelegramBotOnSteroids) | ? | Docker Compose: бот, gluetun, qbittorrent (8080), prowlarr | На каком Pi; порты; baseline |
-| V02 | Plex | Старый Pi? | Существует | Версия, порт 32400, нагрузка |
-| V03 | Home Assistant | — | Не установлен | Хост, 8123 свободен |
-| V04 | hailo-ollama | Pi 5 | Ранее порт 8000 | Фактический API и версия |
-| V05 | LM Studio | ПК | Используется | Версия, порт (1234?), JIT/TTL |
-| V06 | ComfyUI | ПК | Используется | Версия, порт (8188?), workflow |
+| V01 | Telegram-бот (TelegramBotOnSteroids) | **N01** | Проверено 2026-12-05: compose-проект telegrambotonsteroids (~/TelegramBotOnSteroids), restart unless-stopped. Контейнеры: telegram-bot (Up 6 дней), vpn/gluetun (healthy, публикует 8080 — qBittorrent WebUI), qbittorrent, prowlarr (9696), jackett (9117), flaresolverr (8191), **watchtower — цикл перезапуска** ([TS-003](../TROUBLESHOOTING.md#ts-003)); также остановленный контейнер eloquent_clarke | Нужен ли watchtower |
+| V02 | Plex | **N01** | Проверено 2026-12-05: нативный пакет plexmediaserver 1.43.2.10687 (systemd), порт 32400 | Нагрузка при транскодировании |
+| V03 | Home Assistant | N01 (ADR-002) | Не установлен. Порт 8123 свободен на N01 и N02 (2026-12-05). Образ ghcr.io/home-assistant/home-assistant:stable arm64 — 646 МБ в сжатом виде (`docker manifest inspect`, 2026-12-05), ~2 ГБ распакованный | Свободное место ≥40 ГБ до S02 |
+| V04 | hailo-ollama | N02 | 2026-12-05: порт 8000 не слушается, пакета ollama нет; установлены h10-hailort 5.1.1, hailo-gen-ai-model-zoo 5.1.1, hailo-tappas-core 5.1.0 | Как раньше запускался hailo-ollama |
+| V05 | LM Studio | ПК | CLI `lms` установлен (commit 138dcff); сервер выключен (`lms status` → OFF, порт 1234 не слушается, 2026-12-05) | Версия приложения, порт при включении, JIT/TTL |
+| V06 | ComfyUI | ПК | Comfy Desktop (папки D:\Comfy, D:\Comfy-Desktop); не запущен, порт 8188 не слушается (2026-12-05) | Версия, checkpoint, workflow |
 
 ## Подписки (без платных API, ADR-010)
 | ID | Провайдер | Подписка | Официальный клиент/CLI | Условия для личной автоматизации (ссылка, дата) | Статус |
 |---|---|---|---|---|---|
-| C01 | Anthropic | Claude | Claude Code? | ? | Не проверено |
-| C02 | OpenAI | ChatGPT | Codex CLI? | ? | Не проверено |
-| C03 | Google | Gemini | Gemini CLI? | ? | Не проверено |
+| C01 | Anthropic | Claude | Claude Code (desktop-приложение используется на ПК; CLI `claude` в PATH не найден) | ? | Не проверено |
+| C02 | OpenAI | ChatGPT | Codex CLI? (в PATH ПК не найден) | ? | Не проверено |
+| C03 | Google | Gemini | Gemini CLI? (в PATH ПК не найден) | ? | Не проверено |
 
 ## Zigbee
 | ID | Устройство | Кол-во | Известно | Проверить |
@@ -43,3 +43,9 @@
 | Z01 | Шлюз | 1 | Уже есть | Марка, модель, приложение, **локальный API**, поддержка в HA |
 | Z02 | Кнопки | ? | Управляют розетками | Модели, прямые привязки |
 | Z03 | Розетки | ? | Уже есть | Модели, нагрузка |
+
+## Журнал диагностики S01
+- 2026-12-05, ПК: команды из S01 §4 выполнены из Claude Code на ПК, только чтение. Слушающих портов LM Studio/ComfyUI/Ollama нет; не найдены в PATH: node, ollama, claude, codex, gemini; python — только заглушка WindowsApps. Замечание: `lms ls` при вызове кратко запускает фоновый сервис LM Studio («Starting local model service...»); после команды процессов LM Studio нет, сервер не включался.
+- 2026-12-05, оба Pi: SSH сначала заблокирован ([TS-001](../TROUBLESHOOTING.md#ts-001)); после ssh-agent + ssh-add доступ есть. Команды S01 §1–3 выполнены по SSH, только чтение (без sudo, кроме `sudo -n dmesg`). Ничего не устанавливалось и не перезапускалось.
+- Слушающие порты N01 (LAN): 22, 139/445 (Samba), 1788, 3389 (xrdp), 5900 (wayvnc), 8080, 9117, 9696, 32400, 32469 (Plex DLNA). 8123 свободен. Прочие сервисы: cups, bluetooth, ModemManager, smbd/nmbd.
+- Сеть: ПК — Ethernet; N01 — Ethernet + Wi-Fi одновременно; N02 — только Wi-Fi. DHCP-резервации — ?. Пинг N02 → ПК успешен.
