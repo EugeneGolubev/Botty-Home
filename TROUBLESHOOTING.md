@@ -5,8 +5,9 @@
 | ID | Компонент | Статус |
 |---|---|---|
 | [TS-001](#ts-001) | SSH ПК → Pi | Решена |
-| [TS-002](#ts-002) | Hailo-10H на N02 | Открыта |
+| [TS-002](#ts-002) | Hailo-10H на N02 | Решена |
 | [TS-003](#ts-003) | watchtower на N01 | Открыта |
+| [TS-004](#ts-004) | hailo-ollama: 500 на `tools` | Обход (без tools) |
 
 ## TS-001 — SSH с ПК на Pi: Permission denied при BatchMode
 - Дата / статус: 2026-12-05, решена.
@@ -39,15 +40,19 @@
 Перед внешним поиском проверить этот файл по компоненту, точной ошибке, симптомам и версии. Проверить применимость старого решения; не выполнять команды вслепую. Если найдено совпадение, дополнить существующую запись новым наблюдением, не создавать дубль. Если не найдено, создать TS с новым ID. Даже неудачную диагностику фиксировать как открытую. Архитектурные причины выбора хранятся в DECISIONS.md, здесь только технические доказательства и устранение.
 
 ## TS-002 — Hailo-10H на Pi 5 (N02) недоступен после простоя
-- Дата / статус: 2026-12-05, открыта. Ничего не менялось.
+- Дата / статус: 2026-12-05, **решена** (S04). Применено с согласия владельца.
+- Первопричина (S04): подтверждена. Сон наступает не после 40 мин простоя: драйвер hailo1x_pci при включенном режиме питания (`no_power_mode=N` по умолчанию) переводит плату в D3, пока ее никто не открыл, а на Pi 5 вернуть ее в D0 не может. До сбоя в S01 устройство ни разу не открывалось; первое же открытие (проверка S01 через ~41 мин после загрузки) получило `Failed waking up board -5`. runtime PM ядра тут ни при чем (`power/control` = on), политика ASPM — powersave. Описание параметра в `modinfo hailo1x_pci`: `no_power_mode: Disables automatic D0->D3 PCIe transactions`.
+- Рабочее решение: файл `/etc/modprobe.d/hailo1x.conf` со строкой `options hailo1x_pci no_power_mode=Y`, затем перезагрузка (устройство в D3cold до перезагрузки не возвращается). Откат: удалить файл и перезагрузить.
+- Проверка 2026-12-05: после перезагрузки `/sys/module/hailo1x_pci/parameters/no_power_mode` = Y, dmesg: `PCIe driver was compiled with power modes disabled`, `power_state` = D0, `hailortcli fw-control identify` → HAILO10H, FW 5.1.1. Повторная проверка после ≥ 1 ч — см. ниже.
+- Обновления (2026-12-05): пакеты Hailo 5.1.1 — последние в apt Raspberry Pi; EEPROM актуален. Доступно ядро 6.18.65 (установлено 6.18.34): модуль Hailo собирается под ядро, обновлять отдельным шагом с проверкой Hailo после.
 - Компонент: N02, Raspberry Pi 5 Rev 1.1, Debian 13, ядро 6.18.34+rpt-rpi-2712; AI HAT+ 2 (Hailo-10H); h10-hailort и h10-hailort-pcie-driver 5.1.1, модуль hailo1x_pci.
 - Симптом: `hailortcli fw-control identify` → `Failed to open device file /dev/hailo0 with error 5`, `HAILO_DRIVER_OPERATION_FAILED(36)`.
 - Поисковые ключи: hailo1x "Unable to change power state from D3hot to D0", "Failed waking up board -5", Hailo-10H runtime PM.
 - Наблюдения: lspci видит Hailo-10H; /dev/hailo0 существует (crw-rw-rw-). dmesg: на 7 с прошивка загружена, плата добавлена; на ~2490 с (≈41 мин) `Unable to change power state from D3hot to D0, device inaccessible` / `Failed waking up board -5`, затем то же из D3cold. Питание в норме (throttled=0x0), 34 °C.
-- Первопричина: гипотеза — PCIe runtime power management: устройство уходит в D3 и не просыпается. Не подтверждено.
+- (S01) Первопричина: гипотеза — PCIe runtime power management: устройство уходит в D3 и не просыпается. Не подтверждено.
 - Возможные направления (не проверены, не применять без согласования): параметр модуля `hailo_pci` `no_power_mode` упоминается в обсуждении другой проблемы; проверить, есть ли аналог у hailo1x_pci 5.1.1. Перезагрузка, вероятно, временно вернет устройство (dmesg до сбоя).
 - Источники (2026-12-05): [Hailo community: deadlock hailo_pci, no_power_mode](https://community.hailo.ai/t/bug-deadlock-in-hailo-pci-driver-on-raspberry-pi-5-kernel-6-12-x/15259); [Hailo-10H деградация, ASPM/D3hot](https://community.hailo.ai/t/hailo-10h-throughput-degrades-irreversibly-within-minutes-of-continuous-use-125-41-fps-only-host-reboot-recovers/19218); [Hailo-10H таймауты на AI HAT+ 2](https://community.hailo.ai/t/hailo-10h-on-raspberry-pi-ai-hat-2-times-out-during-inference-including-direct-hailortcli-run2/18868).
-- Связи: S01, N02, V04.
+- Связи: S01, S04, N02, V04.
 
 ## TS-003 — watchtower на N01 в цикле перезапуска
 - Дата / статус: 2026-12-05, открыта. Ничего не менялось.
@@ -67,3 +72,14 @@
   - Изменение compose надо перенести и в репозиторий TelegramBotOnSteroids, иначе при обновлении стека оно потеряется.
 - Источники (2026-12-05): [containrrr/watchtower#2124](https://github.com/containrrr/watchtower/issues/2124), [nicholas-fedor/watchtower](https://github.com/nicholas-fedor/watchtower), [Docker Engine v29](https://www.docker.com/blog/docker-engine-version-29/).
 - Связи: S01, V01.
+
+## TS-004 — hailo-ollama отвечает 500 на запросы с `tools`
+- Дата / статус: 2026-12-05, открыта; обход — не отправлять `tools`.
+- Компонент: N02, hailo-ollama 0.5.1 (oatpp 1.4.0), пакет hailo-gen-ai-model-zoo 5.1.1; клиент — интеграция Ollama в HA 2026.12.0 (python-пакет ollama 0.6.2).
+- Симптом: `POST /api/chat` → HTTP 500, `[oatpp::data::mapping::TreeToObjectMapper::mapString()]: Node is NOT a STRING`.
+- Поисковые ключи: hailo-ollama tools 500, Node is NOT a STRING, Home Assistant Ollama hailo.
+- Диагностика (curl на N02 и клиент ollama из контейнера HA): ломает любое поле `tools`, даже `[]`; `keep_alive` строкой (`"300s"`) → 500 `Value is NOT a Primitive type`; `keep_alive` числом (-1, -1.0), `options.num_ctx`, `think`, `stream` — работают. Клиент ollama 0.6.2 всегда добавляет `"tools":[]`, поэтому встроенная интеграция Ollama в HA с hailo-ollama не работает. Есть также `/v1/chat/completions` (OpenAI-совместимый); `/v1/models` → 404.
+- Первопричина: подтверждена — hailo-ollama не поддерживает tools (запрос открыт у Hailo: [обсуждение](https://community.hailo.ai/t/hailo-ollama-tools-support/18624)).
+- Решение: в архитектуре Hailo не подключается к HA через интеграцию Ollama (ADR-014); диспетчер вызывает `/api/chat` без `tools` и с числовым `keep_alive`. Прокси, вырезающий `tools`, был предложен и отклонен владельцем.
+- Наблюдение по качеству (не ошибка): по-русски модели слабые — qwen2.5-instruct:1.5b: «Какая столица Франции?» → «Лондона», «Сколько минут в трех часах?» → «120»; llama3.2:3b: «Парис», «180 Minuten». Классификация DEVICE/SIMPLE/COMPLEX с английской инструкцией на qwen 1.5B — в целом верная за 1–2 с, но ответ нужно обрезать до первого слова.
+- Связи: S04, ADR-014, N02, V04.

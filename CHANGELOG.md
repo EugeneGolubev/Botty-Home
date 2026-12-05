@@ -1,5 +1,10 @@
 # История изменений
 
+## S04 (Hailo, часть 1) — 2026-12-05
+- N02: `/etc/modprobe.d/hailo1x.conf` (`no_power_mode=Y`) и перезагрузка — Hailo-10H больше не засыпает ([TS-002](TROUBLESHOOTING.md#ts-002) решена). Создан systemd-сервис hailo-ollama (порт 8000, каталог /var/lib/hailo-ollama). Проверка: identify → HAILO10H, `/api/chat` отвечает, доступ с N01.
+- Найдено: hailo-ollama не принимает `tools`, поэтому интеграция Ollama в HA не работает ([TS-004](TROUBLESHOOTING.md#ts-004)); русские ответы моделей Hailo слабые.
+- Решение владельца: два входа — диспетчер Hailo и HA (ADR-014; ADR-009 частично заменено, уточнены ADR-012, ADR-013). Обновлены architecture, requirements (R01, R02, R11, R12, R16; новые R17, R18), roadmap (S04 — диспетчер Hailo, новый S11 — голос Hailo), inventory (N02, V04, M01–M05), PROGRESS; добавлен docs/stages/S04.md.
+
 ## S02 (Home Assistant) — 2026-12-05
 - N01: создан compose-проект homeassistant (~/homeassistant), запущен HA Container 2026.12.0 (host network, тег закреплен, watchtower отключен меткой). Проверка: контейнер Up, RestartCount 0, HTTP 302 на 8123 с N01 и с ПК, ошибок в логах нет; бот (V01) и Plex (V02) работают, их контейнеры не трогались. Свободное место на SSD N01: 23 → 20 ГБ.
 - Владелец прошел onboarding (проверено через `/api/onboarding`).
