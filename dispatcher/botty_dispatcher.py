@@ -3,7 +3,7 @@
 
 Маленький HTTP-сервис без внешних зависимостей (только стандартная библиотека).
 Порядок маршрутизации запроса:
-  1. явная просьба к подписке («спроси Claude») -> пока недоступно (S06);
+  1. явная просьба к подписке («спроси Claude …») -> мост подписок на ПК (S06);
   2. локальные шаблоны: приветствие, спасибо, время, дата, день недели, арифметика;
   3. Home Assistant conversation API (встроенные интенты HA, только exposed entities);
   4. остальное -> ПК (S05), пока понятный отказ.
@@ -20,6 +20,8 @@ API:
   HA_URL            например http://<HA-хост>:8123
   HA_TOKEN          long-lived access token HA (создает владелец)
   HA_AGENT_ID       по умолчанию conversation.home_assistant
+  BRIDGE_URL        мост подписок на ПК, например http://<ПК>:8200 (S06)
+  BRIDGE_TOKEN      токен моста
   TZ                часовой пояс для времени и даты (как у системы)
 
 Лог: только маршрут, код и длительность, без текста запросов.
@@ -32,8 +34,10 @@ import json
 import logging
 import os
 import re
+import socket
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -48,7 +52,10 @@ MONTHS = ["января", "февраля", "марта", "апреля", "ма�
 
 PC_UNAVAILABLE = ("Это вопрос для большой модели на ПК, а она пока не подключена (этап S05). "
                   "Команды дому, время, дату и простые подсчеты я уже умею.")
-CLOUD_UNAVAILABLE = "Подписки (Claude, ChatGPT) пока не подключены (этап S06)."
+CLOUD_UNAVAILABLE = "Подписки пока не настроены в диспетчере (нет BRIDGE_URL / BRIDGE_TOKEN)."
+BRIDGE_DOWN = "ПК с подписками выключен или мост не запущен. Без ПК подписки недоступны."
+BRIDGE_CONNECT_TIMEOUT = 3
+BRIDGE_TIMEOUT = 100
 HA_UNAVAILABLE = "Home Assistant сейчас недоступен, команду выполнить не могу."
 
 # HA отвечает этим кодом, когда запрос не про дом -> идем дальше по цепочке.
@@ -72,7 +79,24 @@ def _plural(n: int, one: str, few: str, many: str) -> str:
 
 # ---------- шаблоны ----------
 
-_CLOUD_RE = re.compile(r"\b(спроси|спросить|узнай у|через)\s+(claude|клод|chatgpt|чатгпт|gpt|gemini|джемини)\b")
+_PROVIDERS = {
+    "claude": r"claude|клод",
+    "chatgpt": r"chat ?gpt|чат ?гпт|чат ?джипити|gpt|джипити",
+    "gemini": r"gemini|джемини|гемини",
+}
+_CLOUD_RE = re.compile(
+    r"^\s*(?:спроси|спросить|узнай у|через)\s+(" + "|".join(_PROVIDERS.values()) + r")\b[\s,:.!?-]*")
+
+
+def parse_cloud(text: str) -> tuple[str, str] | None:
+    """«Спроси Claude, как …» -> ("claude", "как …")."""
+    m = _CLOUD_RE.match(_norm(text))
+    if not m:
+        return None
+    name = m.group(1)
+    provider = next(p for p, rx in _PROVIDERS.items() if re.fullmatch(rx, name))
+    rest = _norm(text)[m.end():].strip()
+    return provider, rest
 _GREET_RE = re.compile(r"^(привет|здравствуй|здравствуйте|добрый (день|вечер|утро)|доброе утро|хай|hello|hi)\b[ !.?,]*$")
 _THANKS_RE = re.compile(r"^(спасибо|благодарю|спс|спасибочки)\b.*$")
 _HOWAREYOU_RE = re.compile(r"^(как (дела|ты|жизнь))[ ?!.]*$")
@@ -175,8 +199,6 @@ def try_template(text: str, now: _dt.datetime | None = None) -> tuple[str, str] 
     """Возвращает (route, answer) или None."""
     t = _norm(text)
     now = now or _dt.datetime.now()
-    if _CLOUD_RE.search(t):
-        return "cloud", CLOUD_UNAVAILABLE
     if _GREET_RE.match(t):
         return "template", "Привет! Чем помочь?"
     if _THANKS_RE.match(t):
@@ -225,7 +247,40 @@ def ask_ha(text: str, conversation_id: str | None, cfg: dict) -> tuple[str | Non
     return speech or "Готово.", data.get("conversation_id")
 
 
+def ask_bridge(provider: str, text: str, cfg: dict) -> str:
+    """Мост подписок на ПК (S06, ADR-013/015). Ответ всегда из поля answer."""
+    url, token = cfg.get("BRIDGE_URL"), cfg.get("BRIDGE_TOKEN")
+    if not url or not token:
+        return CLOUD_UNAVAILABLE
+    if not text:
+        return "Что спросить?"
+    u = urllib.parse.urlsplit(url)
+    try:
+        socket.create_connection((u.hostname, u.port or 80), timeout=BRIDGE_CONNECT_TIMEOUT).close()
+    except OSError:
+        return BRIDGE_DOWN
+    req = urllib.request.Request(
+        url.rstrip("/") + "/ask",
+        data=json.dumps({"provider": provider, "text": text}).encode(),
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=BRIDGE_TIMEOUT) as r:
+            data = json.load(r)
+    except urllib.error.HTTPError as e:  # 4xx/5xx: в теле готовая фраза (лимит и т.п.)
+        try:
+            data = json.load(e)
+        except ValueError:
+            return BRIDGE_DOWN
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        return BRIDGE_DOWN
+    return str(data.get("answer") or BRIDGE_DOWN)
+
+
 def route(text: str, conversation_id: str | None, cfg: dict) -> dict:
+    cloud = parse_cloud(text)
+    if cloud:
+        return {"route": "cloud", "answer": ask_bridge(cloud[0], cloud[1], cfg), "conversation_id": conversation_id}
     tpl = try_template(text)
     if tpl:
         return {"route": tpl[0], "answer": tpl[1], "conversation_id": conversation_id}
@@ -300,7 +355,8 @@ def make_handler(cfg: dict):
 
 
 def load_cfg() -> dict:
-    keys = ["DISPATCHER_TOKEN", "DISPATCHER_BIND", "DISPATCHER_PORT", "HA_URL", "HA_TOKEN", "HA_AGENT_ID"]
+    keys = ["DISPATCHER_TOKEN", "DISPATCHER_BIND", "DISPATCHER_PORT", "HA_URL", "HA_TOKEN", "HA_AGENT_ID",
+            "BRIDGE_URL", "BRIDGE_TOKEN"]
     cfg = {k: os.environ.get(k, "").strip() for k in keys}
     if len(cfg["DISPATCHER_TOKEN"]) < 24:
         raise SystemExit("DISPATCHER_TOKEN не задан или короче 24 символов")
