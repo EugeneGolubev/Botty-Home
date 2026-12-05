@@ -196,6 +196,22 @@ def parse_output(provider: str, rc: int, stdout: str, stderr: str, out_file: str
     return text
 
 
+def detect_model(provider: str, stdout: str, stderr: str, cfg: dict) -> str:
+    """Какая модель реально ответила (для лога): из вывода CLI, иначе из настроек."""
+    try:
+        if provider == "claude":
+            usage = json.loads(stdout.strip().splitlines()[-1]).get("modelUsage") or {}
+            if usage:
+                return ",".join(usage)
+        elif provider == "chatgpt":
+            m = re.search(r"^model:\s*(\S+)", stderr, re.M)
+            if m:
+                return m.group(1)
+    except (ValueError, IndexError, AttributeError):
+        pass
+    return {"claude": cfg.get("CLAUDE_MODEL"), "chatgpt": cfg.get("CODEX_MODEL")}.get(provider)         or cfg.get("GEMINI_MODEL") or "default"
+
+
 class Runner:
     """Один запрос за раз на провайдера."""
 
@@ -221,7 +237,9 @@ class Runner:
             except subprocess.TimeoutExpired:
                 raise BridgeError("timeout", 504, f"{name} не успел ответить за {self.cfg['TIMEOUT']} с.")
             try:
-                return parse_output(provider, r.returncode, r.stdout or "", r.stderr or "", out_file)
+                text = parse_output(provider, r.returncode, r.stdout or "", r.stderr or "", out_file)
+                log.info("%s model=%s", provider, detect_model(provider, r.stdout or "", r.stderr or "", self.cfg))
+                return text
             finally:
                 try:
                     os.remove(out_file)
