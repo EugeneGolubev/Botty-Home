@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Botty Home: мост к подпискам на ПК (ADR-013, ADR-014, S06).
+"""Botty Home: мост к подпискам (ADR-013, ADR-014, ADR-016, S06). Хост: N02 (Linux) или ПК (Windows).
 
 Принимает запросы только от Home Assistant и диспетчера Hailo и передает их
 в официальные немодифицированные CLI подписок в неинтерактивном режиме:
@@ -7,8 +7,9 @@
   chatgpt -> `codex exec`   (ChatGPT Plus)
   gemini  -> `agy -p`       (Google AI Pro; только /ask, разовые запросы)
 
-Мост не читает и не хранит токены подписок: вход делает сам CLI под учетной
-записью Windows владельца. CLI запускаются в пустом каталоге, без инструментов,
+Мост не хранит токены подписок: вход делает сам CLI (Codex, Claude на Windows) или
+владелец кладет токен `claude setup-token` в файл CLAUDE_TOKEN_FILE (Linux); мост читает
+его на каждый запрос и передает только процессу claude. CLI запускаются в пустом каталоге, без инструментов,
 с минимальным окружением (без *_API_KEY). Только стандартная библиотека Python.
 
 API (все, кроме /health, с заголовком Authorization: Bearer <BRIDGE_TOKEN>):
@@ -21,8 +22,8 @@ API (все, кроме /health, с заголовком Authorization: Bearer <
   GET  /v1/models                 (для встроенной интеграции HA llama.cpp)
   POST /v1/chat/completions       (только claude и chatgpt, без stream и tools)
 
-Настройки — файл KEY=VALUE вне git (по умолчанию %LOCALAPPDATA%\\botty-bridge\\bridge.env)
-или переменные окружения:
+Настройки — файл KEY=VALUE вне git (путь — первый аргумент; по умолчанию
+%LOCALAPPDATA%\\botty-bridge\\bridge.env) или переменные окружения:
   BRIDGE_TOKEN    обязательный, не короче 24 символов
   BRIDGE_ALLOW    IP клиентов через запятую (Pi с HA и Pi с диспетчером); 127.0.0.1 разрешен всегда
   BRIDGE_BIND     по умолчанию 0.0.0.0
@@ -32,6 +33,10 @@ API (все, кроме /health, с заголовком Authorization: Bearer <
   CODEX_MODEL     по умолчанию gpt-6-luna
   GEMINI_MODEL    пусто = модель agy по умолчанию
   BRIDGE_PROVIDERS по умолчанию claude,chatgpt,gemini
+  BRIDGE_WORKDIR  пустой рабочий каталог CLI (по умолчанию <каталог моста>/work)
+  BRIDGE_LOG      файл лога; на Linux по умолчанию пусто = только stderr (journald)
+  CLAUDE_BIN, CODEX_BIN  явные пути к CLI (иначе поиск в PATH)
+  CLAUDE_TOKEN_FILE  файл с токеном `claude setup-token` (Linux); пусто = вход самого CLI
 
 Лог: провайдер, код, длительность; без текста запросов и ответов.
 """
@@ -73,7 +78,9 @@ SYSTEM_PROMPT = ("Ты отвечаешь владельцу умного дом
 ENV_KEEP = ["SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "PATH", "PATHEXT", "COMSPEC", "USERPROFILE",
             "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "PROGRAMFILES",
             "PROGRAMFILES(X86)", "COMMONPROGRAMFILES", "TEMP", "TMP", "USERNAME", "USERDOMAIN",
-            "COMPUTERNAME", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "OS", "HOME", "LANG"]
+            "COMPUTERNAME", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "OS", "HOME", "LANG",
+            "LC_ALL", "LC_CTYPE", "TMPDIR", "USER", "LOGNAME"]
+WINDOWS = os.name == "nt"
 PAID_KEYS = re.compile(r"^(ANTHROPIC_API_KEY|ANTHROPIC_AUTH_TOKEN|OPENAI_API_KEY|CODEX_API_KEY|"
                        r"GEMINI_API_KEY|GOOGLE_API_KEY|GOOGLE_GENAI_API_KEY)$", re.I)
 
@@ -93,9 +100,29 @@ class BridgeError(Exception):
         self.code, self.status, self.answer = code, status, answer
 
 
-def child_env() -> dict:
+def read_claude_token(path: str) -> str:
+    """Токен `claude setup-token` из файла: голая строка или CLAUDE_CODE_OAUTH_TOKEN=..."""
+    if not path:
+        return ""
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith("#"):
+                    return line.split("=", 1)[1].strip().strip('"\'') if "=" in line else line
+    except OSError:
+        pass
+    return ""
+
+
+def child_env(provider: str = "", cfg: dict | None = None) -> dict:
     env = {k: v for k, v in os.environ.items() if k.upper() in ENV_KEEP}
     env["NO_COLOR"] = "1"
+    if provider == "claude" and cfg and cfg.get("CLAUDE_TOKEN_FILE"):
+        tok = read_claude_token(cfg["CLAUDE_TOKEN_FILE"])
+        if not tok:
+            raise BridgeError("cli_error", 502, "Claude не настроен: нет токена входа в подписку на хосте моста.")
+        env["CLAUDE_CODE_OAUTH_TOKEN"] = tok
     return env
 
 
@@ -105,7 +132,10 @@ def find_paid_keys(environ=None) -> list[str]:
 
 
 def _codex_exe() -> str | None:
-    """Нативный codex.exe из npm-пакета: без cmd.exe-обертки (защита от разбора аргументов cmd)."""
+    """Windows: нативный codex.exe из npm-пакета, без cmd.exe-обертки (защита от разбора
+    аргументов cmd). Linux: codex из PATH (аргументы передаются без оболочки)."""
+    if not WINDOWS:
+        return shutil.which("codex")
     base = os.path.expandvars(r"%APPDATA%\npm\node_modules\@openai\codex\node_modules")
     for arch in ("codex-win32-x64", "codex-win32-arm64"):
         for triple in ("x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"):
@@ -123,23 +153,25 @@ def _agy_exe() -> str | None:
 
 def _claude_exe() -> str | None:
     p = shutil.which("claude")
+    if not WINDOWS:
+        return p
     return p if p and p.lower().endswith(".exe") else None
 
 
 def build_command(provider: str, prompt: str, cfg: dict, out_file: str) -> tuple[list[str], str]:
     """Возвращает (argv, stdin). Запрос всегда начинается не с «/», чтобы не сработали slash-команды."""
     if provider == "claude":
-        exe = _claude_exe()
+        exe = cfg.get("CLAUDE_BIN") or _claude_exe()
         if not exe:
-            raise BridgeError("cli_missing", 502, "Claude Code не найден на ПК.")
+            raise BridgeError("cli_missing", 502, "Claude Code не найден на хосте моста.")
         argv = [exe, "-p", "--tools", "", "--strict-mcp-config", "--setting-sources", "",
                 "--no-session-persistence", "--output-format", "json",
                 "--model", cfg["CLAUDE_MODEL"], "--system-prompt", SYSTEM_PROMPT]
         return argv, prompt
     if provider == "chatgpt":
-        exe = _codex_exe()
+        exe = cfg.get("CODEX_BIN") or _codex_exe()
         if not exe:
-            raise BridgeError("cli_missing", 502, "Codex CLI не найден на ПК.")
+            raise BridgeError("cli_missing", 502, "Codex CLI не найден на хосте моста.")
         argv = [exe, "exec", "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral",
                 "--ignore-user-config", "--ignore-rules", "--color", "never",
                 "-m", cfg["CODEX_MODEL"], "-c", 'model_reasoning_effort="low"',
@@ -151,7 +183,7 @@ def build_command(provider: str, prompt: str, cfg: dict, out_file: str) -> tuple
     if provider == "gemini":
         exe = _agy_exe()
         if not exe:
-            raise BridgeError("cli_missing", 502, "Antigravity CLI не найден на ПК.")
+            raise BridgeError("cli_missing", 502, "Antigravity CLI не найден на хосте моста.")
         argv = [exe, "-p", SYSTEM_PROMPT + "\n\n" + prompt, "--output-format", "json",
                 "--disable-slash-commands"]
         if cfg.get("GEMINI_MODEL"):
@@ -192,7 +224,7 @@ def parse_output(provider: str, rc: int, stdout: str, stderr: str, out_file: str
         if LIMIT_RE.search(blob):
             raise BridgeError("limit", 429, f"Лимит подписки {name} сейчас исчерпан. Попробуйте позже.")
         log.warning("%s cli error rc=%s stderr_tail=%r", provider, rc, stderr[-300:].replace("\n", " | "))
-        raise BridgeError("cli_error", 502, f"{name} не ответил: ошибка на ПК. Подробности в логе моста.")
+        raise BridgeError("cli_error", 502, f"{name} не ответил: ошибка моста подписок. Подробности в логе моста.")
     return text
 
 
@@ -231,7 +263,7 @@ class Runner:
             argv, stdin = build_command(provider, prompt, self.cfg, out_file)
             try:
                 r = subprocess.run(argv, input=stdin, capture_output=True, text=True, encoding="utf-8",
-                                   errors="replace", cwd=self.workdir, env=child_env(),
+                                   errors="replace", cwd=self.workdir, env=child_env(provider, self.cfg),
                                    timeout=self.cfg["TIMEOUT"],
                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             except subprocess.TimeoutExpired:
@@ -439,7 +471,11 @@ def load_cfg(argv: list[str]) -> dict:
         "GEMINI_MODEL": get("GEMINI_MODEL"),
         "PROVIDERS": [p for p in (x.strip().lower() for x in get("BRIDGE_PROVIDERS", "claude,chatgpt,gemini").split(","))
                       if p in NAMES],
-        "WORKDIR": os.path.join(base, "work"),
+        "WORKDIR": get("BRIDGE_WORKDIR") or os.path.join(base, "work"),
+        "LOG_FILE": get("BRIDGE_LOG", os.path.join(base, "bridge.log") if WINDOWS else ""),
+        "CLAUDE_BIN": get("CLAUDE_BIN"),
+        "CODEX_BIN": get("CODEX_BIN"),
+        "CLAUDE_TOKEN_FILE": get("CLAUDE_TOKEN_FILE"),
         "ENV_PATH": env_path,
     }
     if len(cfg["BRIDGE_TOKEN"]) < 24:
@@ -451,10 +487,10 @@ def main(argv=None):
     argv = sys.argv if argv is None else argv
     cfg = load_cfg(argv)
     os.makedirs(cfg["WORKDIR"], exist_ok=True)
-    log_path = os.path.join(os.path.dirname(cfg["WORKDIR"]), "bridge.log")
     handlers = [logging.StreamHandler()] if sys.stderr else []
-    from logging.handlers import RotatingFileHandler
-    handlers.append(RotatingFileHandler(log_path, maxBytes=1_000_000, backupCount=3, encoding="utf-8"))
+    if cfg["LOG_FILE"]:
+        from logging.handlers import RotatingFileHandler
+        handlers.append(RotatingFileHandler(cfg["LOG_FILE"], maxBytes=1_000_000, backupCount=3, encoding="utf-8"))
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", handlers=handlers)
     paid = find_paid_keys()
     if paid:
