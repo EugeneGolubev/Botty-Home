@@ -29,7 +29,7 @@ install -m 0755 "$HERE/linux/botty-bridge-set-claude-token" /usr/local/sbin/bott
 ENV=/etc/botty-bridge/bridge.env
 umask 077
 if [ ! -f "$ENV" ]; then
-  if [ "$TOKEN_STDIN" -eq 1 ]; then IFS= read -r TOKEN; else TOKEN=$(python3 -c 'import secrets;print(secrets.token_urlsafe(32))'); fi
+  if [ "$TOKEN_STDIN" -eq 1 ]; then IFS= read -r TOKEN || true; else TOKEN=$(python3 -c 'import secrets;print(secrets.token_urlsafe(32))'); fi
   [ ${#TOKEN} -ge 24 ] || { echo "token too short"; exit 1; }
   sed -e "s|^BRIDGE_TOKEN=.*|BRIDGE_TOKEN=$TOKEN|" -e "s|^BRIDGE_ALLOW=.*|BRIDGE_ALLOW=$ALLOW|" \
     "$HERE/linux/bridge.env.example" | grep -v '^#' > "$ENV"
