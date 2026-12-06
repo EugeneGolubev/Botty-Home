@@ -30,5 +30,5 @@ intent_script:
         {% set c = action_response.content if action_response is mapping and action_response.content is defined else none %}
         {% if c is mapping and c.answer is defined %}{{ c.answer }}
         {% elif action_response is mapping and action_response.status is defined %}Мост подписок ответил ошибкой {{ action_response.status }}.
-        {% else %}ПК с подписками недоступен: он выключен или мост не запущен.{% endif %}
+        {% else %}Мост подписок недоступен: он не запущен или нет связи.{% endif %}
 # --- /Botty Home S06 ---
