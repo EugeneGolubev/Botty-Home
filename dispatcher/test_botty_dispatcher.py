@@ -104,5 +104,64 @@ class Cloud(unittest.TestCase):
         self.assertEqual(d.route("спроси claude привет", None, {})["answer"], d.CLOUD_UNAVAILABLE)
 
 
+class PC(unittest.TestCase):
+    cfg = {"PC_URL": "http://pc:11434", "PC_MODEL": "botty-pc"}
+
+    def _resp(self, body):
+        import io, json
+        return mock.MagicMock(__enter__=lambda s: io.BytesIO(json.dumps(body).encode()), __exit__=lambda *a: None)
+
+    def _ask(self, text, cid, effect, connect_ok=True, cfg=None):
+        conn = mock.MagicMock() if connect_ok else mock.MagicMock(side_effect=OSError)
+        with mock.patch.object(d, "ask_ha", return_value=(None, None)),              mock.patch.object(d.socket, "create_connection", conn),              mock.patch.object(d.urllib.request, "urlopen", side_effect=effect) as uo:
+            r = d.route(text, cid, cfg or self.cfg)
+        return r, uo
+
+    def test_answer_and_history(self):
+        import json
+        d._pc_hist.clear()
+        r, uo = self._ask("Напиши стих", None, [self._resp({"message": {"content": "Кот на батарее."}})])
+        self.assertEqual((r["route"], r["answer"]), ("pc", "Кот на батарее."))
+        cid = r["conversation_id"]
+        self.assertTrue(cid)
+        body = json.loads(uo.call_args[0][0].data)
+        self.assertEqual((body["model"], body["think"], body["stream"], body["keep_alive"]), ("botty-pc", False, False, "5m"))
+        self.assertTrue(uo.call_args[0][0].full_url.endswith("/api/chat"))
+        r, uo = self._ask("А еще один?", cid, [self._resp({"message": {"content": "Второй."}})])
+        msgs = json.loads(uo.call_args[0][0].data)["messages"]
+        self.assertEqual([m["role"] for m in msgs], ["system", "user", "assistant", "user"])
+        self.assertEqual(r["conversation_id"], cid)
+
+    def test_pc_off(self):
+        r, uo = self._ask("Напиши стих", None, [], connect_ok=False)
+        self.assertEqual((r["route"], r["answer"]), ("pc", d.PC_DOWN))
+        uo.assert_not_called()
+
+    def test_pc_error(self):
+        r, _ = self._ask("Напиши стих", None, [TimeoutError()])
+        self.assertEqual(r["answer"], d.PC_DOWN)
+
+    def test_not_configured(self):
+        r, uo = self._ask("Напиши стих", None, [], cfg={"PC_URL": ""})
+        self.assertEqual(r["answer"], d.PC_UNAVAILABLE)
+        uo.assert_not_called()
+
+
+class HANotMine(unittest.TestCase):
+    def _ha(self, text, code):
+        import io, json
+        body = {"response": {"response_type": "error", "data": {"code": code},
+                             "speech": {"plain": {"speech": "Отсутствует объект"}}}, "conversation_id": "c"}
+        resp = mock.MagicMock(__enter__=lambda s: io.BytesIO(json.dumps(body).encode()), __exit__=lambda *a: None)
+        with mock.patch.object(d.urllib.request, "urlopen", return_value=resp):
+            return d.ask_ha(text, None, {"HA_URL": "http://ha:8123", "HA_TOKEN": "t"})
+
+    def test_question_with_false_area_goes_on(self):
+        self.assertEqual(self._ha("Почему небо голубое? Ответь в двух предложениях.", "no_valid_targets"), (None, None))
+
+    def test_device_without_target_stays_in_ha(self):
+        self.assertEqual(self._ha("Включи свет на кухне", "no_valid_targets")[0], "Отсутствует объект")
+
+
 if __name__ == "__main__":
     unittest.main()

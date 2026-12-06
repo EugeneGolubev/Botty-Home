@@ -6,7 +6,7 @@
 |---|---|---|
 | Raspberry Pi (HA-хост) | Home Assistant Container; при необходимости Mosquitto и Zigbee2MQTT. «Старый» Pi (N01, тоже Pi 5 8 ГБ, NVMe) — выбран на S01 (ADR-002) | Всегда включен |
 | Raspberry Pi 5 (N02) | AI HAT+ 2 (Hailo-10H), hailo-ollama (порт 8000), диспетчер входа «Hailo» (S04); позже голос Hailo (S11) | Всегда включен |
-| Windows ПК | LM Studio (локальные LLM), ComfyUI (картинки, позже) | По требованию (ADR-005) |
+| Windows ПК | Ollama (локальные LLM для HA и диспетчера, ADR-017), LM Studio (для владельца), ComfyUI (картинки, позже) | По требованию (ADR-005) |
 | Подписки | Claude, ChatGPT, Gemini через официальные клиенты/CLI; без платных API (ADR-010) | По явному выбору |
 | Умный дом | Zigbee-шлюз, кнопки, розетки; в HA после проверки совместимости | Всегда |
 | Telegram-бот | TelegramBotOnSteroids; клиент диспетчера Hailo, подключается позже (ADR-012, ADR-014) | Не меняется до S09 |
@@ -19,12 +19,12 @@
       «спроси Claude/ChatGPT» (явно) → bridge → CLI подписки (S06)
       шаблоны: время, дата, арифметика, приветствия → ответ сразу
       HA conversation API → интенты HA → exposed entities («не понял» = не про дом)
-      остальное → LM Studio на ПК (S05)
+      остальное → Ollama на ПК, модель botty-pc (S05)
   → ответ в канал, из которого пришел запрос
 
 Вход «HA» (Assist: приложение, веб, позже голос HA):
   запрос → выбранный pipeline:
-      «ПК»       → LM Studio на ПК
+      «ПК»       → Ollama на ПК (интеграция Ollama, агент «ПК»)
       «Подписка» → bridge → CLI подписки
   Команды устройствам: встроенные интенты HA локально (prefer handling commands locally)
 ```
@@ -38,7 +38,7 @@
 |---|---|---|
 | Диспетчер ↔ Hailo | hailo-ollama `/api/chat` без `tools`, `keep_alive` числом ([TS-004](../TROUBLESHOOTING.md#ts-004)) | Точность классификации на русском, задержка |
 | Диспетчер ↔ HA | [Conversation API](https://developers.home-assistant.io/docs/intent_conversation_api/) HA с long-lived token | Только exposed entities; подтверждение рискованных действий |
-| HA / диспетчер ↔ LM Studio | OpenAI-совместимая custom-интеграция (например [hass_local_openai_llm](https://github.com/skye-harris/hass_local_openai_llm)) или bridge | Версия LM Studio, tools, JIT/TTL, поведение при выключенном ПК |
+| HA / диспетчер ↔ Ollama на ПК | Встроенная интеграция Ollama в HA; диспетчер — `/api/chat` (S05, ADR-017) | Проверено 2026-12-06: tools 6/6, keep_alive 5 мин, ПК выключен → ошибка за 3 с ([S05](stages/S05.md)) |
 | HA / диспетчер ↔ подписка | Свой узкий bridge на N02 (ADR-016) → `claude -p` / `codex exec` / `agy -p` (ADR-013) | Лимиты подписки; Gemini — только разовые задачи ([subscriptions.md](subscriptions.md)) |
 | HA ↔ Zigbee | ZHA, Zigbee2MQTT или интеграция шлюза | Локальный API шлюза; не сбрасывать привязки |
 
@@ -52,7 +52,7 @@
 Реализовано на S06 ([S06](stages/S06.md), ADR-015): порт 8200, `POST /ask` (диспетчер и фразы HA, провайдеры claude/chatgpt/gemini) и `/v1/chat/completions` (только HA llama.cpp, без Gemini); токен + список адресов Pi. С 2026-12-06 — systemd-сервис на N02 под пользователем `botty`, доступ только с N01 и локально (диспетчер), nftables на порт 8200 (ADR-016, [S06 §6](stages/S06.md#6-мост-на-n02-adr-016)). Контракт API — в [S06 §2](stages/S06.md#контракт-api).
 
 ## 5. Границы доверия и безопасность
-- HA, hailo-ollama, диспетчер, LM Studio и bridge доступны только из домашней сети; наружу порты не открываются.
+- HA, hailo-ollama, диспетчер, Ollama и bridge доступны только из домашней сети; наружу порты не открываются. Ollama без аутентификации — только брандмауэр Windows для адресов Pi (ADR-017). LM Studio слушает только 127.0.0.1.
 - Токены (HA long-lived access token для диспетчера, токены диспетчера и bridge) и логины подписок хранятся вне git, в `.env` или в хранилище HA.
 - LLM не получает shell и прямые service calls вне exposed entities.
 - Бэкап конфигурации HA перед каждым изменением этапа.
