@@ -1,0 +1,36 @@
+# Мост подписок на Linux (N02), ADR-016. Устанавливается bridge/linux/install-bridge-linux.sh.
+[Unit]
+Description=Botty Home subscriptions bridge (Claude Code, Codex CLI)
+After=network-online.target botty-bridge-fw.service
+Wants=network-online.target
+Requires=botty-bridge-fw.service
+
+[Service]
+User=botty
+Group=botty
+Environment=HOME=/var/lib/botty
+Environment=PATH=/var/lib/botty/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=TMPDIR=/run/botty-bridge
+Environment=LANG=C.UTF-8
+ExecStart=/usr/bin/python3 /opt/botty-bridge/botty_bridge.py /etc/botty-bridge/bridge.env
+# Временные файлы и рабочий каталог CLI — в tmpfs (/run), не на microSD.
+RuntimeDirectory=botty-bridge
+RuntimeDirectoryMode=0700
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/botty
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryMax=2G
+
+[Install]
+WantedBy=multi-user.target

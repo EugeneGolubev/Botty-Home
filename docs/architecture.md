@@ -39,17 +39,17 @@
 | Диспетчер ↔ Hailo | hailo-ollama `/api/chat` без `tools`, `keep_alive` числом ([TS-004](../TROUBLESHOOTING.md#ts-004)) | Точность классификации на русском, задержка |
 | Диспетчер ↔ HA | [Conversation API](https://developers.home-assistant.io/docs/intent_conversation_api/) HA с long-lived token | Только exposed entities; подтверждение рискованных действий |
 | HA / диспетчер ↔ LM Studio | OpenAI-совместимая custom-интеграция (например [hass_local_openai_llm](https://github.com/skye-harris/hass_local_openai_llm)) или bridge | Версия LM Studio, tools, JIT/TTL, поведение при выключенном ПК |
-| HA / диспетчер ↔ подписка | Свой узкий bridge на ПК → `claude -p` / `codex exec` / `agy -p` (ADR-013) | Лимиты подписки; Gemini — только разовые задачи ([subscriptions.md](subscriptions.md)) |
+| HA / диспетчер ↔ подписка | Свой узкий bridge на N02 (ADR-016) → `claude -p` / `codex exec` / `agy -p` (ADR-013) | Лимиты подписки; Gemini — только разовые задачи ([subscriptions.md](subscriptions.md)) |
 | HA ↔ Zigbee | ZHA, Zigbee2MQTT или интеграция шлюза | Локальный API шлюза; не сбрасывать привязки |
 
 ## 4. Bridge для подписок (S06)
-Небольшой сервис на ПК, который принимает запросы только от HA и диспетчера Hailo и передает их в официальный немодифицированный CLI подписки в неинтерактивном режиме (ADR-013; условия и лимиты — [subscriptions.md](subscriptions.md)). Не общий OpenAI-совместимый API для любых программ; токены подписок не читает и не хранит. Принципы:
+Небольшой сервис на N02 (до 2026-12-06 — на ПК, ADR-016), который принимает запросы только от HA и диспетчера Hailo и передает их в официальный немодифицированный CLI подписки в неинтерактивном режиме (ADR-013; условия и лимиты — [subscriptions.md](subscriptions.md)). Не общий OpenAI-совместимый API для любых программ; токены подписок не читает и не хранит. Принципы:
 - только чат-ответы, без права выполнять команды на хосте (CLI запускается в режиме без инструментов или с пустым allowlist);
 - одна задача за раз на провайдера, таймаут, понятная ошибка при исчерпании лимита;
 - аутентификация HA и диспетчера → bridge токеном; только локальная сеть;
 - лог без текста запросов по умолчанию.
 
-Реализовано на S06 ([S06](stages/S06.md), ADR-015): порт 8200, `POST /ask` (диспетчер и фразы HA, провайдеры claude/chatgpt/gemini) и `/v1/chat/completions` (только HA llama.cpp, без Gemini); токен + список адресов Pi; запуск задачей Планировщика при входе владельца. Контракт API — в [S06 §2](stages/S06.md#контракт-api).
+Реализовано на S06 ([S06](stages/S06.md), ADR-015): порт 8200, `POST /ask` (диспетчер и фразы HA, провайдеры claude/chatgpt/gemini) и `/v1/chat/completions` (только HA llama.cpp, без Gemini); токен + список адресов Pi. С 2026-12-06 — systemd-сервис на N02 под пользователем `botty`, доступ только с N01 и локально (диспетчер), nftables на порт 8200 (ADR-016, [S06 §6](stages/S06.md#6-мост-на-n02-adr-016)). Контракт API — в [S06 §2](stages/S06.md#контракт-api).
 
 ## 5. Границы доверия и безопасность
 - HA, hailo-ollama, диспетчер, LM Studio и bridge доступны только из домашней сети; наружу порты не открываются.

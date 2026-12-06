@@ -1,0 +1,12 @@
+#!/usr/sbin/nft -f
+# Отдельная таблица только для порта моста; общий ruleset не сбрасывается.
+table inet botty_bridge
+delete table inet botty_bridge
+table inet botty_bridge {
+	chain input {
+		type filter hook input priority filter; policy accept;
+		iifname "lo" tcp dport 8200 accept
+		ip saddr { @ALLOW@ } tcp dport 8200 accept
+		tcp dport 8200 drop
+	}
+}

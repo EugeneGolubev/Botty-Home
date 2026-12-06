@@ -38,6 +38,22 @@ class Helpers(unittest.TestCase):
         finally:
             del os.environ["OPENAI_API_KEY"], os.environ["ANTHROPIC_BASE_URL"]
 
+    def test_claude_token_only_for_claude(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "claude.token")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("# setup-token\nCLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat-test\n")
+            cfg = {"CLAUDE_TOKEN_FILE": path}
+            self.assertEqual(b.child_env("claude", cfg)["CLAUDE_CODE_OAUTH_TOKEN"], "sk-ant-oat-test")
+            self.assertNotIn("CLAUDE_CODE_OAUTH_TOKEN", b.child_env("chatgpt", cfg))
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("sk-ant-oat-raw\n")
+            self.assertEqual(b.child_env("claude", cfg)["CLAUDE_CODE_OAUTH_TOKEN"], "sk-ant-oat-raw")
+            with self.assertRaises(b.BridgeError):
+                b.child_env("claude", {"CLAUDE_TOKEN_FILE": os.path.join(d, "missing")})
+        self.assertNotIn("CLAUDE_CODE_OAUTH_TOKEN", b.child_env("claude", {}))
+
     def test_history(self):
         p = b.history_to_prompt([
             {"role": "system", "content": "HA prompt"},

@@ -1,0 +1,14 @@
+# Входящий TCP 8200 только с адресов из /etc/botty-bridge/fw.nft. Остальные порты не трогает.
+[Unit]
+Description=Botty Home bridge firewall (TCP 8200 only)
+Before=botty-bridge.service network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/botty-bridge/fw.nft
+ExecStop=/usr/sbin/nft delete table inet botty_bridge
+
+[Install]
+WantedBy=multi-user.target
