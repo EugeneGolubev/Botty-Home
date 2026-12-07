@@ -12,30 +12,31 @@ views:
         cards:
           - type: heading
             heading: Сводка
-          - type: tile
-            entity: script.botty_status_refresh
+          - type: button
             name: Обновить сейчас
             icon: mdi:refresh
+            show_state: false
             tap_action:
               action: perform-action
               perform_action: script.botty_status_refresh
-            grid_options: {columns: 6}
+            grid_options: {columns: 6, rows: 1}
           - type: tile
             entity: sensor.botty_status_problems_total
             name: Проблем
             grid_options: {columns: 6}
           - type: markdown
-            content: >-
-              {% set hosts = states.sensor | selectattr('entity_id', 'match', 'sensor\.botty_.*_last_update$') | list %}
-              {% for s in hosts %}
+            content: |
+              {% set names = {'berry': 'berry', 'ai_pie': 'AI-pie', 'pc': 'ПК'} %}
+              {% for s in states.sensor | selectattr('entity_id', 'match', 'sensor\.botty_.*_last_update$') %}
               {%- set slug = s.entity_id[13:-12] %}
               {%- set p = 'sensor.botty_' ~ slug ~ '_problems' %}
+              {%- set n = names.get(slug, slug) %}
               {%- if not has_value(s.entity_id) %}
-              ⚪ **{{ slug }}** — не в сети{% if s.last_changed %} с {{ as_local(s.last_changed).strftime('%d.%m %H:%M') }}{% endif %}
+              - ⚪ **{{ n }}**: не в сети
               {%- elif states(p) | int(0) == 0 %}
-              🟢 **{{ slug }}** — в порядке ({{ as_local(as_datetime(s.state)).strftime('%H:%M') }})
+              - 🟢 **{{ n }}**: всё в порядке
               {%- else %}
-              🟠 **{{ slug }}** — {{ state_attr(p, 'warnings') | join('; ') }}
+              - 🟠 **{{ n }}**: {{ state_attr(p, 'warnings') | join(', ') }}
               {%- endif %}
               {% endfor %}
 
@@ -81,28 +82,14 @@ views:
               - entity: sensor.botty_berry_last_update
                 name: Обновлено
                 format: relative
-          - type: glance
+          - type: markdown
             title: Сервисы
-            columns: 4
-            show_state: false
-            entities:
-              - entity: binary_sensor.botty_berry_check_homeassistant
-                name: HA
-              - entity: binary_sensor.botty_berry_check_plex
-                name: Plex
-              - entity: binary_sensor.botty_berry_check_tailscale
-                name: Tailscale
-              - entity: binary_sensor.botty_berry_check_c_telegram_bot
-                name: Бот
-              - entity: binary_sensor.botty_berry_check_c_vpn
-                name: VPN
-              - entity: binary_sensor.botty_berry_check_c_qbittorrent
-                name: qBittorrent
-              - entity: binary_sensor.botty_berry_check_c_prowlarr
-                name: Prowlarr
-              - entity: binary_sensor.botty_berry_check_c_homeassistant
-                name: HA (Docker)
-
+            content: |
+              {% for k, label in {'homeassistant': 'HA', 'plex': 'Plex', 'tailscale': 'Tailscale', 'c_telegram_bot': 'Бот', 'c_vpn': 'VPN', 'c_qbittorrent': 'qBittorrent', 'c_prowlarr': 'Prowlarr', 'c_homeassistant': 'HA (Docker)'}.items() %}
+              {%- set b = 'binary_sensor.botty_berry_check_' ~ k %}
+              {%- set d = states('sensor.botty_berry_check_' ~ k ~ '_detail') %}
+              - {{ '✅' if is_state(b, 'on') else ('⚪' if states(b) in ['unavailable', 'unknown'] else '❌') }} **{{ label }}**{% if d not in ['—', 'unknown', 'unavailable', ''] %} · {{ d }}{% endif %}
+              {% endfor %}
       - type: grid
         cards:
           - type: heading
@@ -143,20 +130,14 @@ views:
               - entity: sensor.botty_ai_pie_last_update
                 name: Обновлено
                 format: relative
-          - type: glance
+          - type: markdown
             title: Сервисы
-            columns: 4
-            show_state: false
-            entities:
-              - entity: binary_sensor.botty_ai_pie_check_hailo
-                name: Hailo-10H
-              - entity: binary_sensor.botty_ai_pie_check_hailo_ollama
-                name: hailo-ollama
-              - entity: binary_sensor.botty_ai_pie_check_dispatcher
-                name: Диспетчер
-              - entity: binary_sensor.botty_ai_pie_check_bridge
-                name: Мост подписок
-
+            content: |
+              {% for k, label in {'hailo': 'Hailo-10H', 'hailo_ollama': 'hailo-ollama', 'dispatcher': 'Диспетчер', 'bridge': 'Мост подписок'}.items() %}
+              {%- set b = 'binary_sensor.botty_ai_pie_check_' ~ k %}
+              {%- set d = states('sensor.botty_ai_pie_check_' ~ k ~ '_detail') %}
+              - {{ '✅' if is_state(b, 'on') else ('⚪' if states(b) in ['unavailable', 'unknown'] else '❌') }} **{{ label }}**{% if d not in ['—', 'unknown', 'unavailable', ''] %} · {{ d }}{% endif %}
+              {% endfor %}
       - type: grid
         cards:
           - type: heading

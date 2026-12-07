@@ -69,7 +69,7 @@ def main(path):
                icon="mdi:expansion-card", attrs=["name", "mem_used_mb", "mem_total_mb", "power_w"], attr_path="$.gpu")
         sensor("gpu_temperature", "Температура GPU", "{{ value_json.gpu.temp_c if value_json.gpu else none }}", "°C",
                dc="temperature")
-    sensor("uptime", "Аптайм", "{{ (value_json.uptime_s / 3600) | round(1) }}", "h", dc="duration", sc=None)
+    sensor("uptime", "Аптайм", "{{ (value_json.uptime_s / 86400) | round(1) }}", "d", dc="duration", sc=None)
     sensor("problems", "Проблемы", "{{ value_json.problems }}", icon="mdi:alert-circle-outline", sc=None,
            attrs=["warnings", "os", "throttled", "checks_ok", "checks_total", "agent_version"])
     sensor("last_update", "Обновлено", "{{ value_json.time }}", dc="timestamp", sc=None)

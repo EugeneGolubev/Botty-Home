@@ -84,8 +84,8 @@ rest:
         state_class: measurement
       - name: "botty_pc uptime"
         unique_id: botty_pc_uptime
-        value_template: "{{ (value_json.uptime_s / 3600) | round(1) }}"
-        unit_of_measurement: "h"
+        value_template: "{{ (value_json.uptime_s / 86400) | round(1) }}"
+        unit_of_measurement: "d"
         device_class: duration
       - name: "botty_pc problems"
         unique_id: botty_pc_problems
