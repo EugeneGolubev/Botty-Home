@@ -68,6 +68,27 @@
 - Проверка 2026-12-06: задача в состоянии Running, `/api/version` → 0.40.21, слушает 11434; доступ с N01 и N02.
 - Связи: S05, ADR-017, TS-005.
 
+## TS-009 — S12: CRLF в файлах для Linux и json_attributes у rest binary_sensor
+- Дата / статус: 2026-12-07, решена.
+- Компонент: клон репозитория на Windows (`core.autocrlf=true`), nftables на N02 (Debian 13), HA 2026.12.0 (платформа `rest`).
+- Наблюдение 1: `install-status-linux.sh` на N02 упал на `nft -c -f /etc/botty-status/fw.nft`: «syntax error, unexpected CRLF line terminators». В `.gitattributes` LF был закреплен только для `bridge/linux/**`, `*.sh`, `*.service`; `fw.nft.template`, `*.timer` и YAML HA пришли из Windows-клона с CRLF.
+- Решение 1: `.gitattributes` дополнен (`monitoring/linux/**`, `monitoring/botty_status.py`, `ha/**` → eol=lf). На узле перед установкой: `find . -type f -exec sed -i 's/\r$//' {} +`. Повторный запуск установщика токен не меняет.
+- Наблюдение 2: `check_config` HA: «'json_attributes_path' is an invalid option for 'rest' … binary_sensor». В HA 2026.12 у `binary_sensor` платформы `rest` нет `json_attributes` (есть только у `sensor`).
+- Решение 2: генератор `ha/monitoring/make_host_package.py` создает для каждой проверки сенсор `sensor.botty_<узел>_check_<имя>_detail` (строка `detail`, до 250 символов), у `binary_sensor` — только `ok`. Дашборд: «Модель в памяти» берется из `sensor.botty_pc_check_ollama_model_detail`. Генератор пишет UTF-8 и LF и в консоли Windows.
+- Предотвращение: `check_config` выводит секреты подставленными — фильтровать вывод (`grep -v -i bearer`) или смотреть только последние строки.
+- Проверка 2026-12-07: `check_config` без ошибок, HA перезапущен, сущности созданы.
+- Связи: S12, ADR-018.
+
+## TS-010 — HA 2026.12: блок `http:` в YAML игнорируется, через `tailscale serve` ответ 400
+- Дата / статус: 2026-12-07, обход (ждет действия владельца в UI).
+- Компонент: HA Container 2026.12.0 на N01, Tailscale 1.106.4 (`tailscale serve` → http://127.0.0.1:8123).
+- Симптом: https-адрес ts.net отвечает 400; в логе HA: «A request from a reverse proxy was received from 127.0.0.1, but your HTTP integration is not set-up for reverse proxies». При этом `check_config` показывает `use_x_forwarded_for: True` из `configuration.yaml`.
+- Первопричина: подтверждена по коду `homeassistant/components/http/config.py` установленной версии. С 2026.12 настройки HTTP хранятся в `.storage/http` (пара stable/pending); YAML импортируется один раз, флаг `yaml_migration_done` уже стоял (HA ставил его при первом запуске без `http:`), поэтому YAML больше не читается (с repair-предупреждением `yaml_still_present_after_migration`). Изменение — через UI (Настройки → Система → Сеть) или websocket `http/config/configure`; новая конфигурация пробная и откатывается через 5 минут, если не подтвердить (`http/config/promote`).
+- Решение: блок `http:` убран из `configuration.yaml` и `ha/monitoring/configuration.s12.yaml`; владелец включает в UI X-Forwarded-For и доверенные прокси `127.0.0.1`, `::1`, затем подтверждает конфигурацию. `.storage/http` вручную не правится.
+- Проверка: `curl --resolve <имя>:443:<адрес tailnet> https://<имя>/manifest.json` с N01 → 200 (ожидается после действия владельца).
+- Поисковые ключи: «not set-up for reverse proxies», yaml_migration_done, trusted_proxies ignored.
+- Связи: S12 §4, B01, V11.
+
 ## Шаблон записи TS-000 (не инцидент)
 - Дата / статус: открыта, частично решена, решена, не воспроизводится.
 - Компонент, версии, окружение (без секретов).

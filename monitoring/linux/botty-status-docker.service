@@ -1,0 +1,10 @@
+# Состояние контейнеров для агента (агент не входит в группу docker). Запускается таймером.
+[Unit]
+Description=Botty Home status: docker container states snapshot
+
+[Service]
+Type=oneshot
+RuntimeDirectory=botty-status
+RuntimeDirectoryPreserve=yes
+RuntimeDirectoryMode=0755
+ExecStart=/bin/sh -c 'docker ps -a --format "{{.Names}}\t{{.State}}\t{{.Status}}" > /run/botty-status/docker.tsv.tmp && chmod 0644 /run/botty-status/docker.tsv.tmp && mv /run/botty-status/docker.tsv.tmp /run/botty-status/docker.tsv'

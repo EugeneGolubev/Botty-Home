@@ -1,0 +1,20 @@
+# --- Botty Home S12: дашборд «Состояние» и удаленный доступ через Tailscale ---
+# Слить с существующими ключами configuration.yaml (homeassistant:, http:, lovelace: — по одному разу на файл).
+# Файлы из репозитория копируются в config/botty/ (packages/ и dashboards/).
+homeassistant:
+  packages: !include_dir_named botty/packages
+
+lovelace:
+  dashboards:
+    botty-status:
+      mode: yaml
+      title: Состояние
+      icon: mdi:monitor-dashboard
+      show_in_sidebar: true
+      require_admin: false
+      filename: botty/dashboards/botty_status.yaml
+
+# `tailscale serve` проксирует https://<berry>.<tailnet>.ts.net → http://127.0.0.1:8123 с X-Forwarded-For.
+# С HA 2026.12 блок http: в YAML игнорируется (настройки перенесены в хранилище, TS-010):
+# reverse proxy включается в UI — Настройки → Система → Сеть: X-Forwarded-For, доверенные прокси 127.0.0.1 и ::1.
+# --- /Botty Home S12 ---

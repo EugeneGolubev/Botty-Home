@@ -1,0 +1,27 @@
+# Botty Home S12: общее для дашборда «Состояние» — кнопка обновления всех узлов.
+# Узлы — файлы botty_status_<slug>.yaml (make_host_package.py). Новые узлы подхватываются автоматически:
+# скрипт обновляет все sensor.botty_*_last_update.
+script:
+  botty_status_refresh:
+    alias: "Обновить состояние устройств"
+    icon: mdi:refresh
+    mode: single
+    sequence:
+      - action: homeassistant.update_entity
+        target:
+          entity_id: >-
+            {{ states.sensor | map(attribute='entity_id')
+               | select('match', 'sensor\.botty_.*_last_update$') | list }}
+        continue_on_error: true
+
+template:
+  - sensor:
+      - name: "botty_status problems_total"
+        unique_id: botty_status_problems_total
+        icon: mdi:alert-circle-outline
+        state: >-
+          {% set ns = namespace(n=0) %}
+          {% for s in states.sensor | selectattr('entity_id', 'match', 'sensor\.botty_.*_problems$') %}
+            {% if s.state | is_number %}{% set ns.n = ns.n + s.state | int %}{% endif %}
+          {% endfor %}
+          {{ ns.n }}
