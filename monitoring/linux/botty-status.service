@@ -1,0 +1,26 @@
+# Агент состояния узла для дашборда HA (S12, ADR-018). Устанавливается install-status-linux.sh.
+[Unit]
+Description=Botty Home status agent (HA dashboard)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=botty-status
+Group=botty-status
+SupplementaryGroups=video
+ExecStart=/usr/bin/python3 /opt/botty-status/botty_status.py /etc/botty-status/status.json
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryMax=128M
+CPUQuota=20%
+
+[Install]
+WantedBy=multi-user.target

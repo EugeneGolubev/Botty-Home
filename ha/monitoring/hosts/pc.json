@@ -1,0 +1,2 @@
+{"slug": "pc", "title": "ПК (N03): Ollama, RTX 5070 Ti", "disks": ["c", "d"], "temp": false, "load": false, "gpu": true,
+ "checks": ["ollama", "ollama_model"]}

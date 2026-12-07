@@ -1,0 +1,14 @@
+{
+  "host": "pc",
+  "bind": "0.0.0.0",
+  "port": 8300,
+  "token": "<генерирует установщик>",
+  "allow": ["<IP N01>", "<IP N01 Wi-Fi>"],
+  "disks": {"c": "C:\\", "d": "D:\\"},
+  "gpu": "nvidia",
+  "warn": {"disk_pct": 90, "mem_pct": 90, "gpu_temp_c": 83},
+  "checks": [
+    {"name": "ollama", "type": "http", "url": "http://127.0.0.1:11434/api/version", "json_field": "version"},
+    {"name": "ollama_model", "type": "http", "url": "http://127.0.0.1:11434/api/ps", "json_field": "models.0.name", "empty_detail": "модель не загружена"}
+  ]
+}

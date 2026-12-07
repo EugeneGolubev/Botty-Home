@@ -1,0 +1,14 @@
+# Входящий TCP 8300 только с адресов из /etc/botty-status/fw.nft (N01). Остальные порты не трогает.
+[Unit]
+Description=Botty Home status agent firewall (TCP 8300 only)
+Before=botty-status.service network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/botty-status/fw.nft
+ExecStop=/usr/sbin/nft delete table inet botty_status
+
+[Install]
+WantedBy=multi-user.target

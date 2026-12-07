@@ -1,0 +1,20 @@
+{
+  "host": "berry",
+  "bind": "127.0.0.1",
+  "port": 8300,
+  "token": "<генерирует установщик>",
+  "allow": [],
+  "disks": {"root": "/"},
+  "docker_state_file": "/run/botty-status/docker.tsv",
+  "warn": {"disk_pct": 90, "temp_c": 75, "mem_pct": 90},
+  "checks": [
+    {"name": "homeassistant", "type": "http", "url": "http://127.0.0.1:8123/manifest.json"},
+    {"name": "plex", "type": "http", "url": "http://127.0.0.1:32400/identity"},
+    {"name": "tailscale", "type": "systemd", "unit": "tailscaled"},
+    {"name": "c_homeassistant", "type": "docker", "container": "homeassistant"},
+    {"name": "c_telegram_bot", "type": "docker", "container": "telegram-bot"},
+    {"name": "c_vpn", "type": "docker", "container": "vpn"},
+    {"name": "c_qbittorrent", "type": "docker", "container": "qbittorrent"},
+    {"name": "c_prowlarr", "type": "docker", "container": "prowlarr"}
+  ]
+}

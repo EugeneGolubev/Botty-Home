@@ -1,0 +1,15 @@
+{
+  "host": "ai-pie",
+  "bind": "0.0.0.0",
+  "port": 8300,
+  "token": "<генерирует установщик>",
+  "allow": ["<IP N01>", "<IP N01 Wi-Fi>"],
+  "disks": {"root": "/"},
+  "warn": {"disk_pct": 90, "temp_c": 75, "mem_pct": 90},
+  "checks": [
+    {"name": "hailo", "type": "hailo"},
+    {"name": "hailo_ollama", "type": "http", "url": "http://127.0.0.1:8000/api/tags"},
+    {"name": "dispatcher", "type": "http", "url": "http://127.0.0.1:8100/health"},
+    {"name": "bridge", "type": "http", "url": "http://127.0.0.1:8200/health"}
+  ]
+}

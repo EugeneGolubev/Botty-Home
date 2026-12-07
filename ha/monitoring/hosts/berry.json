@@ -1,0 +1,2 @@
+{"slug": "berry", "title": "berry (N01): HA, Telegram-бот, Plex", "disks": ["root"], "hwmon": ["nvme"],
+ "checks": ["homeassistant", "plex", "tailscale", "c_homeassistant", "c_telegram_bot", "c_vpn", "c_qbittorrent", "c_prowlarr"]}

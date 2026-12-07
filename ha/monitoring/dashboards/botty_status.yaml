@@ -1,0 +1,262 @@
+# Botty Home S12: дашборд «Состояние» (YAML-режим, файл в git). Только встроенные карточки, без HACS.
+# Новый узел: скопировать секцию узла, заменить slug и проверки.
+title: Состояние
+views:
+  - title: Устройства
+    path: devices
+    icon: mdi:monitor-dashboard
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Сводка
+          - type: tile
+            entity: script.botty_status_refresh
+            name: Обновить сейчас
+            icon: mdi:refresh
+            tap_action:
+              action: perform-action
+              perform_action: script.botty_status_refresh
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.botty_status_problems_total
+            name: Проблем
+            grid_options: {columns: 6}
+          - type: markdown
+            content: >-
+              {% set hosts = states.sensor | selectattr('entity_id', 'match', 'sensor\.botty_.*_last_update$') | list %}
+              {% for s in hosts %}
+              {%- set slug = s.entity_id[13:-12] %}
+              {%- set p = 'sensor.botty_' ~ slug ~ '_problems' %}
+              {%- if not has_value(s.entity_id) %}
+              ⚪ **{{ slug }}** — не в сети{% if s.last_changed %} с {{ as_local(s.last_changed).strftime('%d.%m %H:%M') }}{% endif %}
+              {%- elif states(p) | int(0) == 0 %}
+              🟢 **{{ slug }}** — в порядке ({{ as_local(as_datetime(s.state)).strftime('%H:%M') }})
+              {%- else %}
+              🟠 **{{ slug }}** — {{ state_attr(p, 'warnings') | join('; ') }}
+              {%- endif %}
+              {% endfor %}
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: berry — HA, бот, Plex
+            badges:
+              - entity: binary_sensor.botty_berry_online
+          - type: gauge
+            entity: sensor.botty_berry_cpu
+            name: CPU
+            min: 0
+            max: 100
+            severity: {green: 0, yellow: 70, red: 90}
+            grid_options: {columns: 4}
+          - type: gauge
+            entity: sensor.botty_berry_memory
+            name: Память
+            min: 0
+            max: 100
+            severity: {green: 0, yellow: 75, red: 90}
+            grid_options: {columns: 4}
+          - type: gauge
+            entity: sensor.botty_berry_disk_root
+            name: NVMe
+            min: 0
+            max: 100
+            severity: {green: 0, yellow: 85, red: 92}
+            grid_options: {columns: 4}
+          - type: entities
+            entities:
+              - entity: sensor.botty_berry_disk_root_free
+                name: Свободно на NVMe
+              - entity: sensor.botty_berry_temperature
+                name: Температура CPU
+              - entity: sensor.botty_berry_temp_nvme
+                name: Температура NVMe
+              - entity: sensor.botty_berry_load
+                name: Нагрузка (1 мин)
+              - entity: sensor.botty_berry_uptime
+                name: Аптайм
+              - entity: sensor.botty_berry_last_update
+                name: Обновлено
+                format: relative
+          - type: glance
+            title: Сервисы
+            columns: 4
+            show_state: false
+            entities:
+              - entity: binary_sensor.botty_berry_check_homeassistant
+                name: HA
+              - entity: binary_sensor.botty_berry_check_plex
+                name: Plex
+              - entity: binary_sensor.botty_berry_check_tailscale
+                name: Tailscale
+              - entity: binary_sensor.botty_berry_check_c_telegram_bot
+                name: Бот
+              - entity: binary_sensor.botty_berry_check_c_vpn
+                name: VPN
+              - entity: binary_sensor.botty_berry_check_c_qbittorrent
+                name: qBittorrent
+              - entity: binary_sensor.botty_berry_check_c_prowlarr
+                name: Prowlarr
+              - entity: binary_sensor.botty_berry_check_c_homeassistant
+                name: HA (Docker)
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: AI-pie — Hailo, диспетчер, мост
+            badges:
+              - entity: binary_sensor.botty_ai_pie_online
+          - type: gauge
+            entity: sensor.botty_ai_pie_cpu
+            name: CPU
+            min: 0
+            max: 100
+            severity: {green: 0, yellow: 70, red: 90}
+            grid_options: {columns: 4}
+          - type: gauge
+            entity: sensor.botty_ai_pie_memory
+            name: Память
+            min: 0
+            max: 100
+            severity: {green: 0, yellow: 75, red: 90}
+            grid_options: {columns: 4}
+          - type: gauge
+            entity: sensor.botty_ai_pie_disk_root
+            name: microSD
+            min: 0
+            max: 100
+            severity: {green: 0, yellow: 85, red: 92}
+            grid_options: {columns: 4}
+          - type: entities
+            entities:
+              - entity: sensor.botty_ai_pie_disk_root_free
+                name: Свободно на microSD
+              - entity: sensor.botty_ai_pie_temperature
+                name: Температура CPU
+              - entity: sensor.botty_ai_pie_load
+                name: Нагрузка (1 мин)
+              - entity: sensor.botty_ai_pie_uptime
+                name: Аптайм
+              - entity: sensor.botty_ai_pie_last_update
+                name: Обновлено
+                format: relative
+          - type: glance
+            title: Сервисы
+            columns: 4
+            show_state: false
+            entities:
+              - entity: binary_sensor.botty_ai_pie_check_hailo
+                name: Hailo-10H
+              - entity: binary_sensor.botty_ai_pie_check_hailo_ollama
+                name: hailo-ollama
+              - entity: binary_sensor.botty_ai_pie_check_dispatcher
+                name: Диспетчер
+              - entity: binary_sensor.botty_ai_pie_check_bridge
+                name: Мост подписок
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: ПК — Ollama, RTX 5070 Ti
+            badges:
+              - entity: binary_sensor.botty_pc_online
+          - type: gauge
+            entity: sensor.botty_pc_cpu
+            name: CPU
+            min: 0
+            max: 100
+            severity: {green: 0, yellow: 70, red: 90}
+            grid_options: {columns: 4}
+          - type: gauge
+            entity: sensor.botty_pc_memory
+            name: RAM
+            min: 0
+            max: 100
+            severity: {green: 0, yellow: 75, red: 90}
+            grid_options: {columns: 4}
+          - type: gauge
+            entity: sensor.botty_pc_gpu_memory
+            name: VRAM
+            min: 0
+            max: 100
+            severity: {green: 0, yellow: 80, red: 95}
+            grid_options: {columns: 4}
+          - type: entities
+            entities:
+              - entity: sensor.botty_pc_gpu_util
+                name: Загрузка GPU
+              - entity: sensor.botty_pc_gpu_temperature
+                name: Температура GPU
+              - entity: sensor.botty_pc_disk_c_free
+                name: Свободно на C
+              - entity: sensor.botty_pc_disk_d_free
+                name: Свободно на D
+              - entity: binary_sensor.botty_pc_check_ollama
+                name: Ollama
+              - type: attribute
+                entity: binary_sensor.botty_pc_check_ollama_model
+                attribute: detail
+                name: Модель в памяти
+              - entity: sensor.botty_pc_uptime
+                name: Аптайм
+              - entity: sensor.botty_pc_last_update
+                name: Обновлено
+                format: relative
+
+  - title: Графики
+    path: history
+    icon: mdi:chart-line
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: history-graph
+            title: CPU, %
+            hours_to_show: 48
+            entities:
+              - entity: sensor.botty_berry_cpu
+                name: berry
+              - entity: sensor.botty_ai_pie_cpu
+                name: AI-pie
+              - entity: sensor.botty_pc_cpu
+                name: ПК
+          - type: history-graph
+            title: Температура, °C
+            hours_to_show: 48
+            entities:
+              - entity: sensor.botty_berry_temperature
+                name: berry CPU
+              - entity: sensor.botty_berry_temp_nvme
+                name: berry NVMe
+              - entity: sensor.botty_ai_pie_temperature
+                name: AI-pie CPU
+              - entity: sensor.botty_pc_gpu_temperature
+                name: ПК GPU
+      - type: grid
+        cards:
+          - type: history-graph
+            title: Свободно на дисках, ГБ
+            hours_to_show: 168
+            entities:
+              - entity: sensor.botty_berry_disk_root_free
+                name: berry NVMe
+              - entity: sensor.botty_ai_pie_disk_root_free
+                name: AI-pie microSD
+              - entity: sensor.botty_pc_disk_c_free
+                name: ПК C
+              - entity: sensor.botty_pc_disk_d_free
+                name: ПК D
+          - type: history-graph
+            title: В сети
+            hours_to_show: 48
+            entities:
+              - entity: binary_sensor.botty_berry_online
+                name: berry
+              - entity: binary_sensor.botty_ai_pie_online
+                name: AI-pie
+              - entity: binary_sensor.botty_pc_online
+                name: ПК

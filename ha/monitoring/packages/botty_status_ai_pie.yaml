@@ -1,0 +1,112 @@
+# Сгенерировано make_host_package.py из hosts/ai_pie.json. Узел: AI-pie (N02): Hailo-10H, диспетчер, мост подписок.
+rest:
+  - resource: !secret botty_status_url_ai_pie
+    headers:
+      Authorization: !secret botty_status_auth_ai_pie
+    scan_interval: 600
+    timeout: 20
+    sensor:
+      - name: "botty_ai_pie cpu"
+        unique_id: botty_ai_pie_cpu
+        value_template: "{{ value_json.cpu_pct }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:cpu-64-bit
+      - name: "botty_ai_pie memory"
+        unique_id: botty_ai_pie_memory
+        value_template: "{{ value_json.mem_pct }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:memory
+        json_attributes:
+          - mem_used_mb
+          - mem_total_mb
+          - swap_pct
+      - name: "botty_ai_pie load"
+        unique_id: botty_ai_pie_load
+        value_template: "{{ value_json.load1 }}"
+        icon: mdi:gauge
+      - name: "botty_ai_pie disk_root"
+        unique_id: botty_ai_pie_disk_root
+        value_template: "{{ value_json.disks.root.pct }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:harddisk
+        json_attributes_path: "$.disks.root"
+        json_attributes:
+          - path
+          - free_gb
+          - total_gb
+      - name: "botty_ai_pie disk_root_free"
+        unique_id: botty_ai_pie_disk_root_free
+        value_template: "{{ value_json.disks.root.free_gb }}"
+        unit_of_measurement: "GB"
+        device_class: data_size
+        state_class: measurement
+        icon: mdi:harddisk
+      - name: "botty_ai_pie temperature"
+        unique_id: botty_ai_pie_temperature
+        value_template: "{{ value_json.temp_c }}"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+      - name: "botty_ai_pie uptime"
+        unique_id: botty_ai_pie_uptime
+        value_template: "{{ (value_json.uptime_s / 3600) | round(1) }}"
+        unit_of_measurement: "h"
+        device_class: duration
+      - name: "botty_ai_pie problems"
+        unique_id: botty_ai_pie_problems
+        value_template: "{{ value_json.problems }}"
+        icon: mdi:alert-circle-outline
+        json_attributes:
+          - warnings
+          - os
+          - throttled
+          - checks_ok
+          - checks_total
+          - agent_version
+      - name: "botty_ai_pie last_update"
+        unique_id: botty_ai_pie_last_update
+        value_template: "{{ value_json.time }}"
+        device_class: timestamp
+    binary_sensor:
+      - name: "botty_ai_pie check hailo"
+        unique_id: botty_ai_pie_check_hailo
+        value_template: "{{ value_json.checks.hailo.ok }}"
+        device_class: running
+        json_attributes_path: "$.checks.hailo"
+        json_attributes:
+          - detail
+          - ms
+      - name: "botty_ai_pie check hailo_ollama"
+        unique_id: botty_ai_pie_check_hailo_ollama
+        value_template: "{{ value_json.checks.hailo_ollama.ok }}"
+        device_class: running
+        json_attributes_path: "$.checks.hailo_ollama"
+        json_attributes:
+          - detail
+          - ms
+      - name: "botty_ai_pie check dispatcher"
+        unique_id: botty_ai_pie_check_dispatcher
+        value_template: "{{ value_json.checks.dispatcher.ok }}"
+        device_class: running
+        json_attributes_path: "$.checks.dispatcher"
+        json_attributes:
+          - detail
+          - ms
+      - name: "botty_ai_pie check bridge"
+        unique_id: botty_ai_pie_check_bridge
+        value_template: "{{ value_json.checks.bridge.ok }}"
+        device_class: running
+        json_attributes_path: "$.checks.bridge"
+        json_attributes:
+          - detail
+          - ms
+
+template:
+  - binary_sensor:
+      - name: "botty_ai_pie online"
+        unique_id: botty_ai_pie_online
+        device_class: connectivity
+        state: "{{ has_value('sensor.botty_ai_pie_last_update') }}"

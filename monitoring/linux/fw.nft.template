@@ -1,0 +1,12 @@
+#!/usr/sbin/nft -f
+# Отдельная таблица только для порта агента состояния; общий ruleset не сбрасывается.
+table inet botty_status
+delete table inet botty_status
+table inet botty_status {
+	chain input {
+		type filter hook input priority filter; policy accept;
+		iifname "lo" tcp dport 8300 accept
+		ip saddr { @ALLOW@ } tcp dport 8300 accept
+		tcp dport 8300 drop
+	}
+}

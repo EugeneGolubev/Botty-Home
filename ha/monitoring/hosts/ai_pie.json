@@ -1,0 +1,2 @@
+{"slug": "ai_pie", "title": "AI-pie (N02): Hailo-10H, диспетчер, мост подписок", "disks": ["root"],
+ "checks": ["hailo", "hailo_ollama", "dispatcher", "bridge"]}

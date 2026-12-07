@@ -1,0 +1,128 @@
+# Сгенерировано make_host_package.py из hosts/pc.json. Узел: ПК (N03): Ollama, RTX 5070 Ti.
+rest:
+  - resource: !secret botty_status_url_pc
+    headers:
+      Authorization: !secret botty_status_auth_pc
+    scan_interval: 600
+    timeout: 20
+    sensor:
+      - name: "botty_pc cpu"
+        unique_id: botty_pc_cpu
+        value_template: "{{ value_json.cpu_pct }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:cpu-64-bit
+      - name: "botty_pc memory"
+        unique_id: botty_pc_memory
+        value_template: "{{ value_json.mem_pct }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:memory
+        json_attributes:
+          - mem_used_mb
+          - mem_total_mb
+          - swap_pct
+      - name: "botty_pc disk_c"
+        unique_id: botty_pc_disk_c
+        value_template: "{{ value_json.disks.c.pct }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:harddisk
+        json_attributes_path: "$.disks.c"
+        json_attributes:
+          - path
+          - free_gb
+          - total_gb
+      - name: "botty_pc disk_c_free"
+        unique_id: botty_pc_disk_c_free
+        value_template: "{{ value_json.disks.c.free_gb }}"
+        unit_of_measurement: "GB"
+        device_class: data_size
+        state_class: measurement
+        icon: mdi:harddisk
+      - name: "botty_pc disk_d"
+        unique_id: botty_pc_disk_d
+        value_template: "{{ value_json.disks.d.pct }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:harddisk
+        json_attributes_path: "$.disks.d"
+        json_attributes:
+          - path
+          - free_gb
+          - total_gb
+      - name: "botty_pc disk_d_free"
+        unique_id: botty_pc_disk_d_free
+        value_template: "{{ value_json.disks.d.free_gb }}"
+        unit_of_measurement: "GB"
+        device_class: data_size
+        state_class: measurement
+        icon: mdi:harddisk
+      - name: "botty_pc gpu_util"
+        unique_id: botty_pc_gpu_util
+        value_template: "{{ value_json.gpu.util_pct if value_json.gpu else none }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:expansion-card
+      - name: "botty_pc gpu_memory"
+        unique_id: botty_pc_gpu_memory
+        value_template: "{{ value_json.gpu.mem_pct if value_json.gpu else none }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:expansion-card
+        json_attributes_path: "$.gpu"
+        json_attributes:
+          - name
+          - mem_used_mb
+          - mem_total_mb
+          - power_w
+      - name: "botty_pc gpu_temperature"
+        unique_id: botty_pc_gpu_temperature
+        value_template: "{{ value_json.gpu.temp_c if value_json.gpu else none }}"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+      - name: "botty_pc uptime"
+        unique_id: botty_pc_uptime
+        value_template: "{{ (value_json.uptime_s / 3600) | round(1) }}"
+        unit_of_measurement: "h"
+        device_class: duration
+      - name: "botty_pc problems"
+        unique_id: botty_pc_problems
+        value_template: "{{ value_json.problems }}"
+        icon: mdi:alert-circle-outline
+        json_attributes:
+          - warnings
+          - os
+          - throttled
+          - checks_ok
+          - checks_total
+          - agent_version
+      - name: "botty_pc last_update"
+        unique_id: botty_pc_last_update
+        value_template: "{{ value_json.time }}"
+        device_class: timestamp
+    binary_sensor:
+      - name: "botty_pc check ollama"
+        unique_id: botty_pc_check_ollama
+        value_template: "{{ value_json.checks.ollama.ok }}"
+        device_class: running
+        json_attributes_path: "$.checks.ollama"
+        json_attributes:
+          - detail
+          - ms
+      - name: "botty_pc check ollama_model"
+        unique_id: botty_pc_check_ollama_model
+        value_template: "{{ value_json.checks.ollama_model.ok }}"
+        device_class: running
+        json_attributes_path: "$.checks.ollama_model"
+        json_attributes:
+          - detail
+          - ms
+
+template:
+  - binary_sensor:
+      - name: "botty_pc online"
+        unique_id: botty_pc_online
+        device_class: connectivity
+        state: "{{ has_value('sensor.botty_pc_last_update') }}"
