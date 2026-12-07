@@ -6,7 +6,7 @@ views:
     path: devices
     icon: mdi:monitor-dashboard
     type: sections
-    max_columns: 3
+    max_columns: 4
     sections:
       - type: grid
         cards:
