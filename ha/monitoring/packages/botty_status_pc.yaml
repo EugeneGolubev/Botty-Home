@@ -102,23 +102,23 @@ rest:
         unique_id: botty_pc_last_update
         value_template: "{{ value_json.time }}"
         device_class: timestamp
+      - name: "botty_pc check_ollama_detail"
+        unique_id: botty_pc_check_ollama_detail
+        value_template: "{{ (value_json.checks.ollama.detail or '—')[:250] }}"
+        icon: mdi:information-outline
+      - name: "botty_pc check_ollama_model_detail"
+        unique_id: botty_pc_check_ollama_model_detail
+        value_template: "{{ (value_json.checks.ollama_model.detail or '—')[:250] }}"
+        icon: mdi:information-outline
     binary_sensor:
       - name: "botty_pc check ollama"
         unique_id: botty_pc_check_ollama
         value_template: "{{ value_json.checks.ollama.ok }}"
         device_class: running
-        json_attributes_path: "$.checks.ollama"
-        json_attributes:
-          - detail
-          - ms
       - name: "botty_pc check ollama_model"
         unique_id: botty_pc_check_ollama_model
         value_template: "{{ value_json.checks.ollama_model.ok }}"
         device_class: running
-        json_attributes_path: "$.checks.ollama_model"
-        json_attributes:
-          - detail
-          - ms
 
 template:
   - binary_sensor:

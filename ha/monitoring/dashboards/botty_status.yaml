@@ -196,9 +196,7 @@ views:
                 name: Свободно на D
               - entity: binary_sensor.botty_pc_check_ollama
                 name: Ollama
-              - type: attribute
-                entity: binary_sensor.botty_pc_check_ollama_model
-                attribute: detail
+              - entity: sensor.botty_pc_check_ollama_model_detail
                 name: Модель в памяти
               - entity: sensor.botty_pc_uptime
                 name: Аптайм

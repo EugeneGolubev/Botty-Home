@@ -73,6 +73,10 @@ def main(path):
     sensor("problems", "Проблемы", "{{ value_json.problems }}", icon="mdi:alert-circle-outline", sc=None,
            attrs=["warnings", "os", "throttled", "checks_ok", "checks_total", "agent_version"])
     sensor("last_update", "Обновлено", "{{ value_json.time }}", dc="timestamp", sc=None)
+    # Подробности проверки — отдельным сенсором: binary_sensor в rest не поддерживает json_attributes (HA 2026.12).
+    for c in h.get("checks", []):
+        sensor(f"check_{c}_detail", f"Проверка {c}",
+               "{{ (value_json.checks." + c + ".detail or '—')[:250] }}", icon="mdi:information-outline", sc=None)
     if h.get("checks"):
         a("    binary_sensor:")
         for c in h["checks"]:
@@ -80,10 +84,6 @@ def main(path):
             a(f"        unique_id: {p}_check_{c}")
             a(f"        value_template: {q('{{ value_json.checks.' + c + '.ok }}')}")
             a("        device_class: running")
-            a(f"        json_attributes_path: {q('$.checks.' + c)}")
-            a("        json_attributes:")
-            a("          - detail")
-            a("          - ms")
     a("")
     a("template:")
     a("  - binary_sensor:")
@@ -95,4 +95,5 @@ def main(path):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")  # Windows-консоль: cp1252 и CRLF
     main(sys.argv[1])

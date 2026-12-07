@@ -1,3 +1,6 @@
 bridge/linux/** text eol=lf
 *.sh text eol=lf
 *.service text eol=lf
+monitoring/linux/** text eol=lf
+monitoring/botty_status.py text eol=lf
+ha/** text eol=lf

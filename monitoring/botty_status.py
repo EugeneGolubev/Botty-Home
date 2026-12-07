@@ -181,7 +181,7 @@ def _disks(cfg):
     for name, path in (cfg.get("disks") or {}).items():
         try:
             u = shutil.disk_usage(path)
-            res[name] = {"path": path, "pct": _r1(100.0 * u.used / u.total),
+            res[name] = {"path": path, "pct": _r1(100.0 * u.used / max(u.used + u.free, 1)),  # как df: резерв root не считается свободным
                          "free_gb": _r1(u.free / 1e9), "total_gb": _r1(u.total / 1e9)}
         except OSError as e:
             res[name] = {"path": path, "pct": None, "free_gb": None, "total_gb": None, "error": str(e)[:80]}

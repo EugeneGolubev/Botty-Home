@@ -76,71 +76,71 @@ rest:
         unique_id: botty_berry_last_update
         value_template: "{{ value_json.time }}"
         device_class: timestamp
+      - name: "botty_berry check_homeassistant_detail"
+        unique_id: botty_berry_check_homeassistant_detail
+        value_template: "{{ (value_json.checks.homeassistant.detail or '—')[:250] }}"
+        icon: mdi:information-outline
+      - name: "botty_berry check_plex_detail"
+        unique_id: botty_berry_check_plex_detail
+        value_template: "{{ (value_json.checks.plex.detail or '—')[:250] }}"
+        icon: mdi:information-outline
+      - name: "botty_berry check_tailscale_detail"
+        unique_id: botty_berry_check_tailscale_detail
+        value_template: "{{ (value_json.checks.tailscale.detail or '—')[:250] }}"
+        icon: mdi:information-outline
+      - name: "botty_berry check_c_homeassistant_detail"
+        unique_id: botty_berry_check_c_homeassistant_detail
+        value_template: "{{ (value_json.checks.c_homeassistant.detail or '—')[:250] }}"
+        icon: mdi:information-outline
+      - name: "botty_berry check_c_telegram_bot_detail"
+        unique_id: botty_berry_check_c_telegram_bot_detail
+        value_template: "{{ (value_json.checks.c_telegram_bot.detail or '—')[:250] }}"
+        icon: mdi:information-outline
+      - name: "botty_berry check_c_vpn_detail"
+        unique_id: botty_berry_check_c_vpn_detail
+        value_template: "{{ (value_json.checks.c_vpn.detail or '—')[:250] }}"
+        icon: mdi:information-outline
+      - name: "botty_berry check_c_qbittorrent_detail"
+        unique_id: botty_berry_check_c_qbittorrent_detail
+        value_template: "{{ (value_json.checks.c_qbittorrent.detail or '—')[:250] }}"
+        icon: mdi:information-outline
+      - name: "botty_berry check_c_prowlarr_detail"
+        unique_id: botty_berry_check_c_prowlarr_detail
+        value_template: "{{ (value_json.checks.c_prowlarr.detail or '—')[:250] }}"
+        icon: mdi:information-outline
     binary_sensor:
       - name: "botty_berry check homeassistant"
         unique_id: botty_berry_check_homeassistant
         value_template: "{{ value_json.checks.homeassistant.ok }}"
         device_class: running
-        json_attributes_path: "$.checks.homeassistant"
-        json_attributes:
-          - detail
-          - ms
       - name: "botty_berry check plex"
         unique_id: botty_berry_check_plex
         value_template: "{{ value_json.checks.plex.ok }}"
         device_class: running
-        json_attributes_path: "$.checks.plex"
-        json_attributes:
-          - detail
-          - ms
       - name: "botty_berry check tailscale"
         unique_id: botty_berry_check_tailscale
         value_template: "{{ value_json.checks.tailscale.ok }}"
         device_class: running
-        json_attributes_path: "$.checks.tailscale"
-        json_attributes:
-          - detail
-          - ms
       - name: "botty_berry check c_homeassistant"
         unique_id: botty_berry_check_c_homeassistant
         value_template: "{{ value_json.checks.c_homeassistant.ok }}"
         device_class: running
-        json_attributes_path: "$.checks.c_homeassistant"
-        json_attributes:
-          - detail
-          - ms
       - name: "botty_berry check c_telegram_bot"
         unique_id: botty_berry_check_c_telegram_bot
         value_template: "{{ value_json.checks.c_telegram_bot.ok }}"
         device_class: running
-        json_attributes_path: "$.checks.c_telegram_bot"
-        json_attributes:
-          - detail
-          - ms
       - name: "botty_berry check c_vpn"
         unique_id: botty_berry_check_c_vpn
         value_template: "{{ value_json.checks.c_vpn.ok }}"
         device_class: running
-        json_attributes_path: "$.checks.c_vpn"
-        json_attributes:
-          - detail
-          - ms
       - name: "botty_berry check c_qbittorrent"
         unique_id: botty_berry_check_c_qbittorrent
         value_template: "{{ value_json.checks.c_qbittorrent.ok }}"
         device_class: running
-        json_attributes_path: "$.checks.c_qbittorrent"
-        json_attributes:
-          - detail
-          - ms
       - name: "botty_berry check c_prowlarr"
         unique_id: botty_berry_check_c_prowlarr
         value_template: "{{ value_json.checks.c_prowlarr.ok }}"
         device_class: running
-        json_attributes_path: "$.checks.c_prowlarr"
-        json_attributes:
-          - detail
-          - ms
 
 template:
   - binary_sensor:

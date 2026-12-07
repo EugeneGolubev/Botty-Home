@@ -70,39 +70,39 @@ rest:
         unique_id: botty_ai_pie_last_update
         value_template: "{{ value_json.time }}"
         device_class: timestamp
+      - name: "botty_ai_pie check_hailo_detail"
+        unique_id: botty_ai_pie_check_hailo_detail
+        value_template: "{{ (value_json.checks.hailo.detail or '—')[:250] }}"
+        icon: mdi:information-outline
+      - name: "botty_ai_pie check_hailo_ollama_detail"
+        unique_id: botty_ai_pie_check_hailo_ollama_detail
+        value_template: "{{ (value_json.checks.hailo_ollama.detail or '—')[:250] }}"
+        icon: mdi:information-outline
+      - name: "botty_ai_pie check_dispatcher_detail"
+        unique_id: botty_ai_pie_check_dispatcher_detail
+        value_template: "{{ (value_json.checks.dispatcher.detail or '—')[:250] }}"
+        icon: mdi:information-outline
+      - name: "botty_ai_pie check_bridge_detail"
+        unique_id: botty_ai_pie_check_bridge_detail
+        value_template: "{{ (value_json.checks.bridge.detail or '—')[:250] }}"
+        icon: mdi:information-outline
     binary_sensor:
       - name: "botty_ai_pie check hailo"
         unique_id: botty_ai_pie_check_hailo
         value_template: "{{ value_json.checks.hailo.ok }}"
         device_class: running
-        json_attributes_path: "$.checks.hailo"
-        json_attributes:
-          - detail
-          - ms
       - name: "botty_ai_pie check hailo_ollama"
         unique_id: botty_ai_pie_check_hailo_ollama
         value_template: "{{ value_json.checks.hailo_ollama.ok }}"
         device_class: running
-        json_attributes_path: "$.checks.hailo_ollama"
-        json_attributes:
-          - detail
-          - ms
       - name: "botty_ai_pie check dispatcher"
         unique_id: botty_ai_pie_check_dispatcher
         value_template: "{{ value_json.checks.dispatcher.ok }}"
         device_class: running
-        json_attributes_path: "$.checks.dispatcher"
-        json_attributes:
-          - detail
-          - ms
       - name: "botty_ai_pie check bridge"
         unique_id: botty_ai_pie_check_bridge
         value_template: "{{ value_json.checks.bridge.ok }}"
         device_class: running
-        json_attributes_path: "$.checks.bridge"
-        json_attributes:
-          - detail
-          - ms
 
 template:
   - binary_sensor:

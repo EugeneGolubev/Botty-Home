@@ -68,6 +68,17 @@
 - Проверка 2026-12-06: задача в состоянии Running, `/api/version` → 0.40.21, слушает 11434; доступ с N01 и N02.
 - Связи: S05, ADR-017, TS-005.
 
+## TS-009 — S12: CRLF в файлах для Linux и json_attributes у rest binary_sensor
+- Дата / статус: 2026-12-07, решена.
+- Компонент: клон репозитория на Windows (`core.autocrlf=true`), nftables на N02 (Debian 13), HA 2026.12.0 (платформа `rest`).
+- Наблюдение 1: `install-status-linux.sh` на N02 упал на `nft -c -f /etc/botty-status/fw.nft`: «syntax error, unexpected CRLF line terminators». В `.gitattributes` LF был закреплен только для `bridge/linux/**`, `*.sh`, `*.service`; `fw.nft.template`, `*.timer` и YAML HA пришли из Windows-клона с CRLF.
+- Решение 1: `.gitattributes` дополнен (`monitoring/linux/**`, `monitoring/botty_status.py`, `ha/**` → eol=lf). На узле перед установкой: `find . -type f -exec sed -i 's/\r$//' {} +`. Повторный запуск установщика токен не меняет.
+- Наблюдение 2: `check_config` HA: «'json_attributes_path' is an invalid option for 'rest' … binary_sensor». В HA 2026.12 у `binary_sensor` платформы `rest` нет `json_attributes` (есть только у `sensor`).
+- Решение 2: генератор `ha/monitoring/make_host_package.py` создает для каждой проверки сенсор `sensor.botty_<узел>_check_<имя>_detail` (строка `detail`, до 250 символов), у `binary_sensor` — только `ok`. Дашборд: «Модель в памяти» берется из `sensor.botty_pc_check_ollama_model_detail`. Генератор пишет UTF-8 и LF и в консоли Windows.
+- Предотвращение: `check_config` выводит секреты подставленными — фильтровать вывод (`grep -v -i bearer`) или смотреть только последние строки.
+- Проверка 2026-12-07: `check_config` без ошибок, HA перезапущен, сущности созданы.
+- Связи: S12, ADR-018.
+
 ## Шаблон записи TS-000 (не инцидент)
 - Дата / статус: открыта, частично решена, решена, не воспроизводится.
 - Компонент, версии, окружение (без секретов).
