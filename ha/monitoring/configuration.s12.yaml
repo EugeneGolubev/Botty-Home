@@ -15,9 +15,6 @@ lovelace:
       filename: botty/dashboards/botty_status.yaml
 
 # `tailscale serve` проксирует https://<berry>.<tailnet>.ts.net → http://127.0.0.1:8123 с X-Forwarded-For.
-http:
-  use_x_forwarded_for: true
-  trusted_proxies:
-    - 127.0.0.1
-    - ::1
+# С HA 2026.12 блок http: в YAML игнорируется (настройки перенесены в хранилище, TS-010):
+# reverse proxy включается в UI — Настройки → Система → Сеть: X-Forwarded-For, доверенные прокси 127.0.0.1 и ::1.
 # --- /Botty Home S12 ---

@@ -3,7 +3,7 @@
 ## S12 (дашборд состояния, установка) — 2026-12-07
 - N01, N02, ПК: установлен агент `botty-status` (V10); N02 — правило nftables для 8300; ПК — задача «Botty Status» (правило брандмауэра — владелец).
 - N01 (HA): бэкап `config/backups-botty/20261207-s12/`, пакеты и дашборд «Состояние» в `config/botty/`, блок S12 в `configuration.yaml`, секреты агентов; `check_config`, перезапуск.
-- N01: установлен Tailscale (V11, B01), DNS не изменен.
+- N01: установлен Tailscale (V11, B01), вход владельцем, `tailscale serve` для HA (tailnet only), DNS не изменен. Блок `http:` убран из YAML HA — в 2026.12 он игнорируется, reverse proxy задается в UI ([TS-010](TROUBLESHOOTING.md#ts-010)).
 - Код: процент диска как в `df`; генератор пакетов — подробности проверок отдельными сенсорами (у `rest` `binary_sensor` нет `json_attributes`), UTF-8/LF на Windows; пакеты и дашборд перегенерированы; `.gitattributes` — LF для `monitoring/` и `ha/` ([TS-009](TROUBLESHOOTING.md#ts-009)).
 
 ## Бэклог — 2026-12-06
