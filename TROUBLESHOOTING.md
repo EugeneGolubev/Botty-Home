@@ -80,12 +80,12 @@
 - Связи: S12, ADR-018.
 
 ## TS-010 — HA 2026.12: блок `http:` в YAML игнорируется, через `tailscale serve` ответ 400
-- Дата / статус: 2026-12-07, обход (ждет действия владельца в UI).
+- Дата / статус: 2026-12-07, **решена** (владелец включил reverse proxy в UI).
 - Компонент: HA Container 2026.12.0 на N01, Tailscale 1.106.4 (`tailscale serve` → http://127.0.0.1:8123).
 - Симптом: https-адрес ts.net отвечает 400; в логе HA: «A request from a reverse proxy was received from 127.0.0.1, but your HTTP integration is not set-up for reverse proxies». При этом `check_config` показывает `use_x_forwarded_for: True` из `configuration.yaml`.
 - Первопричина: подтверждена по коду `homeassistant/components/http/config.py` установленной версии. С 2026.12 настройки HTTP хранятся в `.storage/http` (пара stable/pending); YAML импортируется один раз, флаг `yaml_migration_done` уже стоял (HA ставил его при первом запуске без `http:`), поэтому YAML больше не читается (с repair-предупреждением `yaml_still_present_after_migration`). Изменение — через UI (Настройки → Система → Сеть) или websocket `http/config/configure`; новая конфигурация пробная и откатывается через 5 минут, если не подтвердить (`http/config/promote`).
 - Решение: блок `http:` убран из `configuration.yaml` и `ha/monitoring/configuration.s12.yaml`; владелец включает в UI X-Forwarded-For и доверенные прокси `127.0.0.1`, `::1`, затем подтверждает конфигурацию. `.storage/http` вручную не правится.
-- Проверка: `curl --resolve <имя>:443:<адрес tailnet> https://<имя>/manifest.json` с N01 → 200 (ожидается после действия владельца).
+- Проверка: `curl --resolve <имя>:443:<адрес tailnet> https://<имя>/manifest.json` с N01 → 200. Факт 2026-12-07: в `.storage/http` stable — `use_x_forwarded_for: true`, `trusted_proxies` 127.0.0.1/32, ::1/128, pending нет (конфигурация подтверждена); с N01 `https://berry.<tailnet>.ts.net` → `/manifest.json`, `/`, `/botty-status/devices` — 200; в логе HA ошибок «not set-up for reverse proxies» после перезапуска нет; Funnel — tailnet only.
 - Поисковые ключи: «not set-up for reverse proxies», yaml_migration_done, trusted_proxies ignored.
 - Связи: S12 §4, B01, V11.
 
