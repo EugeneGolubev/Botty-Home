@@ -1,0 +1,211 @@
+# Botty Home S13: дашборд «Климат и погода» (YAML-режим, файл в git). Только встроенные карточки, без Marketplace/HACS.
+# Комнаты = зоны (areas) HA. Новый датчик температуры/влажности появляется сам, если при добавлении
+# в ZHA назначить ему зону. Новая зона: в сводке появляется сама; карточку зоны — скопировать соседнюю.
+# Улица = зона Terrace (из сводки по дому исключена, см. outdoor в шаблоне).
+# AREA_* и sensor.OUTDOOR_* — заменяются на реальные id при установке (см. docs/stages/S13.md).
+title: Климат и погода
+views:
+  - title: Климат
+    path: climate
+    icon: mdi:home-thermometer
+    type: sections
+    max_columns: 4
+    sections:
+      # --- Дом: карточки зон (среднее по датчикам зоны) + автоматическая сводка ---
+      - type: grid
+        cards:
+          - type: heading
+            heading: Дом
+            icon: mdi:home-thermometer
+          - type: markdown
+            text_only: true
+            content: |
+              {%- set outdoor = ['AREA_TERRACE'] %}
+              {%- set ns = namespace(rows='', t=[], h=[], empty=[]) %}
+              {%- for a in areas() | reject('in', outdoor) %}
+              {%- set ents = area_entities(a) | select('match', 'sensor\.') | select('has_value') | list %}
+              {%- set t = ents | select('is_state_attr', 'device_class', 'temperature') | map('states') | map('float') | list %}
+              {%- set h = ents | select('is_state_attr', 'device_class', 'humidity') | map('states') | map('float') | list %}
+              {%- if t or h %}
+              {%- set tv = (t | sum / t | count) | round(1) if t else none %}
+              {%- set hv = (h | sum / h | count) | round(0) | int if h else none %}
+              {%- set tm = '' if tv is none else (' 🥶' if tv < 18 else (' 🥵' if tv > 26 else '')) %}
+              {%- set hm = '' if hv is none else (' 🏜️' if hv < 35 else (' 💦' if hv > 60 else '')) %}
+              {%- set ns.rows = ns.rows ~ '| ' ~ area_name(a) ~ ' | ' ~ ('—' if tv is none else tv ~ ' °C' ~ tm) ~ ' | ' ~ ('—' if hv is none else hv ~ ' %' ~ hm) ~ ' |\n' %}
+              {%- set ns.t = ns.t + t %}{%- set ns.h = ns.h + h %}
+              {%- else %}
+              {%- set ns.empty = ns.empty + [area_name(a)] %}
+              {%- endif %}
+              {%- endfor %}
+              {%- if ns.rows %}
+              | Комната | 🌡️ | 💧 |
+              |:--|--:|--:|
+              {{ ns.rows }}
+              {%- if ns.t %}
+              **В среднем по дому:** {{ (ns.t | sum / ns.t | count) | round(1) }} °C{% if ns.h %}, {{ (ns.h | sum / ns.h | count) | round(0) | int }} %{% endif %}
+              {%- endif %}
+              {%- else %}
+              Датчиков в комнатах пока нет.
+              {%- endif %}
+              {% if ns.empty %}
+              <small>Без датчиков: {{ ns.empty | join(', ') }}</small>
+              {%- endif %}
+              {%- set ns2 = namespace(l=[]) %}
+              {%- for b in states.sensor | selectattr('attributes.device_class', 'defined') | selectattr('attributes.device_class', 'eq', 'battery') %}
+              {%- if b.state | is_number and b.state | float < 20 %}{% set ns2.l = ns2.l + [b.name ~ ' ' ~ b.state ~ '%'] %}{% endif %}
+              {%- endfor %}
+              {%- if ns2.l %}
+
+              🔋 Сменить батарейку: {{ ns2.l | join(', ') }}
+              {%- endif %}
+          - type: area
+            area: AREA_OBSHCHAYA
+            display_type: compact
+            sensor_classes: [temperature, humidity]
+            alert_classes: []
+            grid_options: {columns: 6}
+          - type: area
+            area: AREA_BABUSHKA
+            display_type: compact
+            sensor_classes: [temperature, humidity]
+            alert_classes: []
+            grid_options: {columns: 6}
+          - type: area
+            area: AREA_PAPA
+            display_type: compact
+            sensor_classes: [temperature, humidity]
+            alert_classes: []
+            grid_options: {columns: 6}
+          - type: area
+            area: AREA_SASHA
+            display_type: compact
+            sensor_classes: [temperature, humidity]
+            alert_classes: []
+            grid_options: {columns: 6}
+          - type: area
+            area: AREA_DEVOCHKI
+            display_type: compact
+            sensor_classes: [temperature, humidity]
+            alert_classes: []
+            grid_options: {columns: 6}
+
+      # --- Улица: датчик SNZB-02WD на террасе ---
+      - type: grid
+        cards:
+          - type: heading
+            heading: Улица (терраса)
+            icon: mdi:home-roof
+          - type: tile
+            entity: sensor.OUTDOOR_TEMPERATURE
+            name: Температура
+            icon: mdi:thermometer
+            grid_options: {columns: 6}
+          - type: tile
+            entity: sensor.OUTDOOR_HUMIDITY
+            name: Влажность
+            icon: mdi:water-percent
+            grid_options: {columns: 6}
+          - type: markdown
+            text_only: true
+            content: |
+              {%- set s = states('sensor.OUTDOOR_TEMPERATURE') %}
+              {%- set f = state_attr('weather.forecast_home', 'temperature') %}
+              {%- if s | is_number and f is number %}
+              Прогноз для района: {{ f }} °C, датчик {{ '%+.1f' | format(s | float - f) }} °C к прогнозу.
+              {%- endif %}
+              {%- set b = states('sensor.OUTDOOR_BATTERY') %}
+              {%- if b | is_number %} Батарейка: {{ b | int }} %.{% endif %}
+          - type: history-graph
+            title: За сутки
+            hours_to_show: 24
+            entities:
+              - entity: sensor.OUTDOOR_TEMPERATURE
+                name: Температура
+              - entity: sensor.OUTDOOR_HUMIDITY
+                name: Влажность
+          - type: statistics-graph
+            title: Неделя (мин / средн / макс)
+            chart_type: line
+            period: day
+            days_to_show: 7
+            stat_types: [min, mean, max]
+            entities:
+              - entity: sensor.OUTDOOR_TEMPERATURE
+                name: Улица
+
+      # --- Погода сейчас (Met.no «Прогноз дома») ---
+      - type: grid
+        cards:
+          - type: heading
+            heading: Погода сейчас
+            icon: mdi:weather-partly-cloudy
+          - type: weather-forecast
+            entity: weather.forecast_home
+            show_current: true
+            show_forecast: true
+            forecast_type: hourly
+            forecast_slots: 8
+          - type: markdown
+            text_only: true
+            content: |
+              {%- set w = 'weather.forecast_home' %}
+              {%- set a = states[w].attributes if states[w] else {} %}
+              {%- set cond = {'clear-night': 'Ясно', 'cloudy': 'Пасмурно', 'fog': 'Туман', 'hail': 'Град', 'lightning': 'Гроза', 'lightning-rainy': 'Гроза с дождём', 'partlycloudy': 'Переменная облачность', 'pouring': 'Ливень', 'rainy': 'Дождь', 'snowy': 'Снег', 'snowy-rainy': 'Мокрый снег', 'sunny': 'Солнечно', 'windy': 'Ветрено', 'windy-variant': 'Ветрено, облачно', 'exceptional': 'Опасная погода'} %}
+              {%- set dirs = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'] %}
+              {%- set t = a.get('temperature') %}
+              {%- set ws = a.get('wind_speed') %}
+              {%- set wu = a.get('wind_speed_unit', 'km/h') %}
+              {%- set kmh = (ws * 3.6 if wu == 'm/s' else ws) if ws is number else none %}
+              {%- set ms = (kmh / 3.6) | round(1) if kmh is number else none %}
+              {%- set rh = a.get('humidity') %}
+              {%- if t is number and kmh is number and t <= 10 and kmh > 4.8 %}
+              {%- set feels = (13.12 + 0.6215 * t - 11.37 * kmh ** 0.16 + 0.3965 * t * kmh ** 0.16) | round(1) %}
+              {%- elif t is number and rh is number and t >= 27 %}
+              {%- set feels = (t + 0.33 * (rh / 100 * 6.105 * e ** (17.27 * t / (237.7 + t))) - 4) | round(1) %}
+              {%- else %}
+              {%- set feels = t %}
+              {%- endif %}
+              {%- set p = a.get('pressure') %}
+              {%- set pu = a.get('pressure_unit', 'hPa') %}
+              {%- set gust = a.get('wind_gust_speed') %}
+              {%- set gms = ((gust / 3.6) if wu != 'm/s' else gust) | round(1) if gust is number else none %}
+              {%- set b = a.get('wind_bearing') %}
+              **{{ cond.get(states(w), states(w)) }}**
+
+              | | |
+              |:--|--:|
+              | 🌡️ Температура | {{ t }} °C |
+              | 🧥 Ощущается | {{ feels }} °C |
+              | 💧 Влажность | {{ rh }} % |
+              {%- if a.get('dew_point') is number %}
+              | 🌫️ Точка росы | {{ a.get('dew_point') }} °C |
+              {%- endif %}
+              {%- if p is number %}
+              | ⏲️ Давление | {{ (p * 0.750062) | round(0) | int if pu == 'hPa' else p }} {{ 'мм рт. ст.' if pu == 'hPa' else pu }} |
+              {%- endif %}
+              {%- if ms is number %}
+              | 💨 Ветер | {{ ms }} м/с{% if b is number %}, {{ dirs[((b + 22.5) // 45) | int % 8] }}{% endif %}{% if gms is number %}, порывы {{ gms }}{% endif %} |
+              {%- endif %}
+              {%- if a.get('cloud_coverage') is number %}
+              | ☁️ Облачность | {{ a.get('cloud_coverage') | round(0) | int }} % |
+              {%- endif %}
+              {%- if a.get('uv_index') is number %}
+              | 🕶️ УФ-индекс | {{ a.get('uv_index') }} |
+              {%- endif %}
+              {%- if states.sun.sun %}
+              | 🌅 Восход | {{ as_timestamp(state_attr('sun.sun', 'next_rising')) | timestamp_custom('%H:%M') }} |
+              | 🌇 Закат | {{ as_timestamp(state_attr('sun.sun', 'next_setting')) | timestamp_custom('%H:%M') }} |
+              {%- endif %}
+
+      # --- Прогноз на неделю ---
+      - type: grid
+        cards:
+          - type: heading
+            heading: Прогноз на неделю
+            icon: mdi:calendar-week
+          - type: weather-forecast
+            entity: weather.forecast_home
+            show_current: false
+            show_forecast: true
+            forecast_type: daily
+            forecast_slots: 7
