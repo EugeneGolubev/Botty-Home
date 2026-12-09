@@ -11,7 +11,7 @@ The setting is stored in the plug, so a button is pressed once per plug.
 """
 
 import zigpy.types as t
-from zigpy.zcl.foundation import BaseCommandDefs, Direction, ZCLCommandDef
+from zigpy.zcl.foundation import BaseCommandDefs, ZCLCommandDef
 
 from zhaquirks.builder import QuirkBuilder
 from zhaquirks.sonoff.s60zbtpf import (
@@ -49,7 +49,6 @@ class SonoffEwelinkInchingCluster(SonoffEwelinkCluster):
         protocol_data = ZCLCommandDef(
             id=0x01,
             schema={"data": t.List[t.uint8_t]},
-            direction=Direction.Client_to_Server,
             manufacturer_code=COOLKIT,
         )
 
