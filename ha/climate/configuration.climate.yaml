@@ -1,0 +1,13 @@
+# --- Botty Home S13: дашборд «Климат и погода» ---
+# Добавить ключ botty-climate в существующий блок lovelace: dashboards: (не создавать второй lovelace:).
+# Файл дашборда копируется в config/botty/dashboards/.
+lovelace:
+  dashboards:
+    botty-climate:
+      mode: yaml
+      title: Климат и погода
+      icon: mdi:home-thermometer
+      show_in_sidebar: true
+      require_admin: false
+      filename: botty/dashboards/botty_climate.yaml
+# --- /Botty Home S13 ---
