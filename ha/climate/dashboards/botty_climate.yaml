@@ -2,7 +2,7 @@
 # Комнаты = зоны (areas) HA. Новый датчик температуры/влажности появляется сам, если при добавлении
 # в ZHA назначить ему зону. Новая зона: в сводке появляется сама; карточку зоны — скопировать соседнюю.
 # Улица = зона Terrace (из сводки по дому исключена, см. outdoor в шаблоне).
-# AREA_* и sensor.OUTDOOR_* — заменяются на реальные id при установке (см. docs/stages/S13.md).
+# Служебные температуры (чипы координатора и т.п.) исключаются по шаблону exclude в сводке.
 title: Климат и погода
 views:
   - title: Климат
@@ -20,10 +20,11 @@ views:
           - type: markdown
             text_only: true
             content: |
-              {%- set outdoor = ['AREA_TERRACE'] %}
+              {%- set outdoor = ['terrace'] %}
+              {%- set exclude = 'chip_temp|slzb|botty_' %}
               {%- set ns = namespace(rows='', t=[], h=[], empty=[]) %}
               {%- for a in areas() | reject('in', outdoor) %}
-              {%- set ents = area_entities(a) | select('match', 'sensor\.') | select('has_value') | list %}
+              {%- set ents = area_entities(a) | select('match', 'sensor\.') | reject('search', exclude) | select('has_value') | list %}
               {%- set t = ents | select('is_state_attr', 'device_class', 'temperature') | map('states') | map('float') | list %}
               {%- set h = ents | select('is_state_attr', 'device_class', 'humidity') | map('states') | map('float') | list %}
               {%- if t or h %}
@@ -59,31 +60,31 @@ views:
               🔋 Сменить батарейку: {{ ns2.l | join(', ') }}
               {%- endif %}
           - type: area
-            area: AREA_OBSHCHAYA
+            area: living_room
             display_type: compact
             sensor_classes: [temperature, humidity]
             alert_classes: []
             grid_options: {columns: 6}
           - type: area
-            area: AREA_BABUSHKA
+            area: kitchen
             display_type: compact
             sensor_classes: [temperature, humidity]
             alert_classes: []
             grid_options: {columns: 6}
           - type: area
-            area: AREA_PAPA
+            area: bedroom
             display_type: compact
             sensor_classes: [temperature, humidity]
             alert_classes: []
             grid_options: {columns: 6}
           - type: area
-            area: AREA_SASHA
+            area: spalnia_sashi
             display_type: compact
             sensor_classes: [temperature, humidity]
             alert_classes: []
             grid_options: {columns: 6}
           - type: area
-            area: AREA_DEVOCHKI
+            area: spalnia_devochek
             display_type: compact
             sensor_classes: [temperature, humidity]
             alert_classes: []
@@ -96,32 +97,32 @@ views:
             heading: Улица (терраса)
             icon: mdi:home-roof
           - type: tile
-            entity: sensor.OUTDOOR_TEMPERATURE
+            entity: sensor.sonoff_snzb_02wd_outside_temperature
             name: Температура
             icon: mdi:thermometer
             grid_options: {columns: 6}
           - type: tile
-            entity: sensor.OUTDOOR_HUMIDITY
+            entity: sensor.sonoff_snzb_02wd_outside_humidity
             name: Влажность
             icon: mdi:water-percent
             grid_options: {columns: 6}
           - type: markdown
             text_only: true
             content: |
-              {%- set s = states('sensor.OUTDOOR_TEMPERATURE') %}
-              {%- set f = state_attr('weather.forecast_home', 'temperature') %}
+              {%- set s = states('sensor.sonoff_snzb_02wd_outside_temperature') %}
+              {%- set f = state_attr('weather.home', 'temperature') %}
               {%- if s | is_number and f is number %}
               Прогноз для района: {{ f }} °C, датчик {{ '%+.1f' | format(s | float - f) }} °C к прогнозу.
               {%- endif %}
-              {%- set b = states('sensor.OUTDOOR_BATTERY') %}
+              {%- set b = states('sensor.sonoff_snzb_02wd_outside_battery') %}
               {%- if b | is_number %} Батарейка: {{ b | int }} %.{% endif %}
           - type: history-graph
             title: За сутки
             hours_to_show: 24
             entities:
-              - entity: sensor.OUTDOOR_TEMPERATURE
+              - entity: sensor.sonoff_snzb_02wd_outside_temperature
                 name: Температура
-              - entity: sensor.OUTDOOR_HUMIDITY
+              - entity: sensor.sonoff_snzb_02wd_outside_humidity
                 name: Влажность
           - type: statistics-graph
             title: Неделя (мин / средн / макс)
@@ -130,7 +131,7 @@ views:
             days_to_show: 7
             stat_types: [min, mean, max]
             entities:
-              - entity: sensor.OUTDOOR_TEMPERATURE
+              - entity: sensor.sonoff_snzb_02wd_outside_temperature
                 name: Улица
 
       # --- Погода сейчас (Met.no «Прогноз дома») ---
@@ -140,7 +141,7 @@ views:
             heading: Погода сейчас
             icon: mdi:weather-partly-cloudy
           - type: weather-forecast
-            entity: weather.forecast_home
+            entity: weather.home
             show_current: true
             show_forecast: true
             forecast_type: hourly
@@ -148,7 +149,7 @@ views:
           - type: markdown
             text_only: true
             content: |
-              {%- set w = 'weather.forecast_home' %}
+              {%- set w = 'weather.home' %}
               {%- set a = states[w].attributes if states[w] else {} %}
               {%- set cond = {'clear-night': 'Ясно', 'cloudy': 'Пасмурно', 'fog': 'Туман', 'hail': 'Град', 'lightning': 'Гроза', 'lightning-rainy': 'Гроза с дождём', 'partlycloudy': 'Переменная облачность', 'pouring': 'Ливень', 'rainy': 'Дождь', 'snowy': 'Снег', 'snowy-rainy': 'Мокрый снег', 'sunny': 'Солнечно', 'windy': 'Ветрено', 'windy-variant': 'Ветрено, облачно', 'exceptional': 'Опасная погода'} %}
               {%- set dirs = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'] %}
@@ -204,7 +205,7 @@ views:
             heading: Прогноз на неделю
             icon: mdi:calendar-week
           - type: weather-forecast
-            entity: weather.forecast_home
+            entity: weather.home
             show_current: false
             show_forecast: true
             forecast_type: daily
