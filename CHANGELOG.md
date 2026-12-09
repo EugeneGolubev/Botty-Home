@@ -1,5 +1,8 @@
 # История изменений
 
+## S15 (перезагрузка роутера) — 2026-12-09
+- N01 (HA): свой ZHA quirk `config/custom_zha_quirks/sonoff_s60_inching.py` (inching для SONOFF S60ZBTPF), `zha: custom_quirks_path` в `configuration.yaml`; пакет `router_reboot.yaml` (скрипт `botty_router_reboot`); секция «Роутер и розетки S60» на дашборде «Состояние». Бэкапы в `~/botty-backups`. Авто-включение проверено владельцем на S60 #1.
+
 ## S03 (установка) — 2026-12-09
 - N01/HA: ZHA с SLZB-06MG24; Tuya Local (3 Wi-Fi-розетки); кнопка M4 в ZHA; 2 автоматизации кнопка → розетки (проверены владельцем). Обновлены S03 §9, PROGRESS, inventory Z01–Z06.
 
