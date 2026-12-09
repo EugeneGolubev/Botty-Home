@@ -40,107 +40,6 @@ views:
               {%- endif %}
               {% endfor %}
 
-      # S15: перезагрузка роутера и режим авто-включения S60 (docs/stages/S15.md)
-      - type: grid
-        cards:
-          - type: heading
-            heading: Роутер и розетки S60
-          - type: button
-            name: Перезагрузить роутер
-            icon: mdi:router-wireless
-            show_state: false
-            tap_action:
-              action: perform-action
-              perform_action: script.botty_router_reboot
-              confirmation:
-                text: "Роутер выключится на ~30 с, интернет и HA пропадут на 2–3 минуты. Продолжить?"
-            hold_action:
-              action: none
-            grid_options: {columns: 12, rows: 1}
-          - type: tile
-            entity: switch.sonoff_s60zbtpf_1
-            name: S60 #1 · Общая комната
-            grid_options: {columns: 12}
-          - type: button
-            name: "Авто-вкл 30 с: вкл"
-            icon: mdi:timer-refresh-outline
-            show_state: false
-            tap_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.obshchaia_komnata_sonoff_s60zbtpf_1_avto_vkliuchenie_cherez_30_s_vkl
-            hold_action:
-              action: none
-            grid_options: {columns: 6, rows: 1}
-          - type: button
-            name: "Авто-вкл: выкл"
-            icon: mdi:timer-off-outline
-            show_state: false
-            tap_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.obshchaia_komnata_sonoff_s60zbtpf_1_avto_vkliuchenie_vykl
-            hold_action:
-              action: none
-            grid_options: {columns: 6, rows: 1}
-          - type: tile
-            entity: switch.sonoff_s60zbtpf_2
-            name: S60 #2 · Спальня папы
-            grid_options: {columns: 12}
-          - type: button
-            name: "Авто-вкл 30 с: вкл"
-            icon: mdi:timer-refresh-outline
-            show_state: false
-            tap_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.spalnia_papy_sonoff_s60zbtpf_2_avto_vkliuchenie_cherez_30_s_vkl
-            hold_action:
-              action: none
-            grid_options: {columns: 6, rows: 1}
-          - type: button
-            name: "Авто-вкл: выкл"
-            icon: mdi:timer-off-outline
-            show_state: false
-            tap_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.spalnia_papy_sonoff_s60zbtpf_2_avto_vkliuchenie_vykl
-            hold_action:
-              action: none
-            grid_options: {columns: 6, rows: 1}
-          - type: tile
-            entity: switch.sonoff_s60zbtpf_3
-            name: S60 #3 · Спальня папы
-            grid_options: {columns: 12}
-          - type: button
-            name: "Авто-вкл 30 с: вкл"
-            icon: mdi:timer-refresh-outline
-            show_state: false
-            tap_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.spalnia_papy_sonoff_s60zbtpf_3_avto_vkliuchenie_cherez_30_s_vkl
-            hold_action:
-              action: none
-            grid_options: {columns: 6, rows: 1}
-          - type: button
-            name: "Авто-вкл: выкл"
-            icon: mdi:timer-off-outline
-            show_state: false
-            tap_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.spalnia_papy_sonoff_s60zbtpf_3_avto_vkliuchenie_vykl
-            hold_action:
-              action: none
-            grid_options: {columns: 6, rows: 1}
       - type: grid
         cards:
           - type: heading
@@ -286,6 +185,114 @@ views:
                 name: Обновлено
                 format: relative
 
+      # S15: перезагрузка роутера и режим авто-включения S60 (docs/stages/S15.md)
+      - type: grid
+        cards:
+          - type: heading
+            heading: Роутер и розетки S60
+          - type: tile
+            entity: script.botty_router_reboot
+            name: Перезагрузить роутер
+            icon: mdi:router-wireless
+            hide_state: true
+            tap_action:
+              action: perform-action
+              perform_action: script.botty_router_reboot
+              confirmation:
+                text: "Роутер выключится на ~30 с, интернет и HA пропадут на 2–3 минуты. Продолжить?"
+            icon_tap_action:
+              action: none
+            hold_action:
+              action: none
+            grid_options: {columns: 12, rows: 1}
+          - type: markdown
+            text_only: true
+            content: "<small>⏱↻ — после выключения розетка сама включится через 30 с (для роутера); ⏱⊘ — обычный режим. Нажать один раз, настройка хранится в розетке.</small>"
+            grid_options: {columns: 12}
+          - type: tile
+            entity: switch.sonoff_s60zbtpf_1
+            name: "Общая комната (S60 #1)"
+            grid_options: {columns: 6, rows: 1}
+          - type: button
+            icon: mdi:timer-refresh-outline
+            show_name: false
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.obshchaia_komnata_sonoff_s60zbtpf_1_avto_vkliuchenie_cherez_30_s_vkl
+            hold_action:
+              action: none
+            grid_options: {columns: 3, rows: 1}
+          - type: button
+            icon: mdi:timer-off-outline
+            show_name: false
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.obshchaia_komnata_sonoff_s60zbtpf_1_avto_vkliuchenie_vykl
+            hold_action:
+              action: none
+            grid_options: {columns: 3, rows: 1}
+          - type: tile
+            entity: switch.sonoff_s60zbtpf_2
+            name: "Спальня папы (S60 #2)"
+            grid_options: {columns: 6, rows: 1}
+          - type: button
+            icon: mdi:timer-refresh-outline
+            show_name: false
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.spalnia_papy_sonoff_s60zbtpf_2_avto_vkliuchenie_cherez_30_s_vkl
+            hold_action:
+              action: none
+            grid_options: {columns: 3, rows: 1}
+          - type: button
+            icon: mdi:timer-off-outline
+            show_name: false
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.spalnia_papy_sonoff_s60zbtpf_2_avto_vkliuchenie_vykl
+            hold_action:
+              action: none
+            grid_options: {columns: 3, rows: 1}
+          - type: tile
+            entity: switch.sonoff_s60zbtpf_3
+            name: "Спальня папы (S60 #3)"
+            grid_options: {columns: 6, rows: 1}
+          - type: button
+            icon: mdi:timer-refresh-outline
+            show_name: false
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.spalnia_papy_sonoff_s60zbtpf_3_avto_vkliuchenie_cherez_30_s_vkl
+            hold_action:
+              action: none
+            grid_options: {columns: 3, rows: 1}
+          - type: button
+            icon: mdi:timer-off-outline
+            show_name: false
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.spalnia_papy_sonoff_s60zbtpf_3_avto_vkliuchenie_vykl
+            hold_action:
+              action: none
+            grid_options: {columns: 3, rows: 1}
   - title: Графики
     path: history
     icon: mdi:chart-line
