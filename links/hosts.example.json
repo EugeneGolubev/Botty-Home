@@ -1,0 +1,15 @@
+{
+  "_comment": "Скопировать в hosts.local.json (вне git) и вписать реальные адреса. extra — дополнительные ресурсы (например, общие папки), в том же формате, что resources в catalog.json; override — поправки по url каталога.",
+  "addr": {
+    "router": "<адрес роутера>",
+    "berry": "<адрес berry>",
+    "ai_pie": "<адрес AI-pie>",
+    "pc": "<адрес ПК>",
+    "slzb": "<адрес координатора>",
+    "tailnet": "<имя tailnet>"
+  },
+  "extra": [
+    {"host": "berry", "name": "Общая папка <имя>", "url": "smb://berry/<имя>", "access": "lan", "verified": null, "src": "testparm -s на berry"}
+  ],
+  "override": {}
+}

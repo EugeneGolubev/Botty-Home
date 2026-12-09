@@ -1,0 +1,43 @@
+{
+  "_comment": "Каталог веб-ресурсов домашней сети Botty Home. Только псевдонимы адресов: {berry}, {ai_pie}, {pc}, {router}, {slzb}, {tailnet}. Реальные адреса — в hosts.local.json (вне git). access: lan — из домашней сети; tailnet — через Tailscale; local — только на самом узле; n01 — только с berry (брандмауэр); internal — только внутри Docker.",
+  "hosts": [
+    {"id": "router", "title": "Роутер", "addr": "{router}", "about": "Шлюз домашней сети"},
+    {"id": "berry", "title": "berry (N01, Pi 5)", "addr": "{berry}", "about": "Home Assistant, Plex, Telegram-бот и торрент-стек, Samba, Tailscale"},
+    {"id": "ai_pie", "title": "AI-pie (N02, Pi 5 + AI HAT+ 2)", "addr": "{ai_pie}", "about": "hailo-ollama, диспетчер, мост подписок"},
+    {"id": "pc", "title": "ПК (N03, Windows)", "addr": "{pc}", "about": "Ollama, LM Studio, ComfyUI, стек Local LLM (Docker). Адрес по DHCP"},
+    {"id": "slzb", "title": "Zigbee-координатор SLZB-06MG24", "addr": "{slzb}", "about": "Сетевой координатор Zigbee для ZHA (S03)"}
+  ],
+  "resources": [
+    {"host": "router", "name": "Веб-интерфейс роутера", "url": "http://{router}/", "access": "lan", "verified": null, "src": "память проекта"},
+
+    {"host": "berry", "name": "Home Assistant", "url": "http://{berry}:8123/", "access": "lan", "verified": "2026-12-05", "src": "inventory V03, S02"},
+    {"host": "berry", "name": "Home Assistant через Tailscale", "url": "https://berry.{tailnet}.ts.net/", "access": "tailnet", "verified": "2026-12-07", "src": "inventory V11, S12 §4", "note": "Работает с телефона вне дома"},
+    {"host": "berry", "name": "HA: дашборд «Состояние»", "url": "http://{berry}:8123/botty-status/devices", "access": "lan", "verified": "2026-12-07", "src": "S12"},
+    {"host": "berry", "name": "HA: дашборд «Ссылки»", "url": "http://{berry}:8123/botty-links/links", "access": "lan", "verified": null, "src": "links/"},
+    {"host": "berry", "name": "Plex Web", "url": "http://{berry}:32400/web", "access": "lan", "verified": "2026-12-05", "src": "inventory V02"},
+    {"host": "berry", "name": "qBittorrent WebUI (через VPN-контейнер)", "url": "http://{berry}:8080/", "access": "lan", "verified": "2026-12-05", "src": "TelegramBotOnSteroids docker-compose, inventory V01"},
+    {"host": "berry", "name": "Prowlarr", "url": "http://{berry}:9696/", "access": "lan", "verified": "2026-12-05", "src": "TelegramBotOnSteroids docker-compose"},
+    {"host": "berry", "name": "Jackett (устаревший индексатор)", "url": "http://{berry}:9117/", "access": "lan", "verified": "2026-12-05", "src": "TelegramBotOnSteroids docker-compose (profile legacy-indexer)"},
+    {"host": "berry", "name": "FlareSolverr", "url": "http://flaresolverr:8191/", "access": "internal", "verified": null, "src": "TelegramBotOnSteroids docker-compose", "note": "Порт не опубликован, доступен только контейнерам стека"},
+    {"host": "berry", "name": "Telegram-бот", "url": null, "access": "internal", "verified": "2026-12-05", "src": "TelegramBotOnSteroids", "note": "Веб-интерфейса нет: бот работает через polling, управление в Telegram"},
+    {"host": "berry", "name": "Агент состояния botty-status", "url": "http://127.0.0.1:8300/health", "access": "local", "verified": "2026-12-07", "src": "S12 §7", "note": "Слушает только 127.0.0.1 на berry"},
+    {"host": "berry", "name": "Удаленный рабочий стол (xrdp)", "url": "rdp://{berry}:3389", "access": "lan", "verified": "2026-12-05", "src": "inventory, журнал S01", "note": "В Windows: mstsc /v:{berry}"},
+    {"host": "berry", "name": "VNC (wayvnc)", "url": "vnc://{berry}:5900", "access": "lan", "verified": "2026-12-05", "src": "inventory, журнал S01"},
+    {"host": "berry", "name": "SSH", "url": "ssh://pi-user@{berry}", "access": "lan", "verified": "2026-12-05", "src": "S01"},
+
+    {"host": "ai_pie", "name": "hailo-ollama (API Ollama, список моделей)", "url": "http://{ai_pie}:8000/api/tags", "access": "lan", "verified": "2026-12-07", "src": "inventory V04, S04"},
+    {"host": "ai_pie", "name": "Диспетчер Hailo (health)", "url": "http://{ai_pie}:8100/health", "access": "lan", "verified": "2026-12-07", "src": "inventory V07, S04"},
+    {"host": "ai_pie", "name": "Мост подписок (health)", "url": "http://{ai_pie}:8200/health", "access": "n01", "verified": "2026-12-06", "src": "inventory V08, S06 §6", "note": "nftables: только с berry и localhost"},
+    {"host": "ai_pie", "name": "Агент состояния botty-status", "url": "http://{ai_pie}:8300/health", "access": "n01", "verified": "2026-12-07", "src": "S12 §7.3", "note": "nftables: только с berry"},
+    {"host": "ai_pie", "name": "SSH", "url": "ssh://pi-user@{ai_pie}", "access": "lan", "verified": "2026-12-05", "src": "S01"},
+
+    {"host": "pc", "name": "Ollama (версия)", "url": "http://{pc}:11434/api/version", "access": "lan", "verified": "2026-12-06", "src": "inventory V09, S05", "note": "Брандмауэр ПК: только Pi"},
+    {"host": "pc", "name": "Ollama (модели)", "url": "http://{pc}:11434/api/tags", "access": "lan", "verified": "2026-12-06", "src": "S05"},
+    {"host": "pc", "name": "LM Studio (локальный сервер)", "url": "http://127.0.0.1:1235/v1/models", "access": "local", "verified": "2026-12-06", "src": "inventory V05", "note": "Только на ПК; порт 1235 при последнем запуске, обычно 1234"},
+    {"host": "pc", "name": "ComfyUI", "url": "http://127.0.0.1:8188/", "access": "local", "verified": null, "src": "inventory V06", "note": "Не запущен на 2026-12-05"},
+    {"host": "pc", "name": "Агент состояния botty-status", "url": "http://{pc}:8300/health", "access": "n01", "verified": "2026-12-07", "src": "S12 §7.4", "note": "Брандмауэр: только с berry"},
+
+    {"host": "slzb", "name": "Веб-интерфейс SLZB-06MG24", "url": "http://{slzb}/", "access": "lan", "verified": null, "src": "S03"},
+    {"host": "slzb", "name": "Сокет Zigbee для ZHA", "url": "socket://{slzb}:6638", "access": "lan", "verified": null, "src": "S03", "note": "Не открывается в браузере; адрес для настройки ZHA"}
+  ]
+}

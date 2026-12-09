@@ -1,0 +1,14 @@
+# --- Botty Home: дашборд «Ссылки» (список ресурсов домашней сети) ---
+# Добавить в существующий блок lovelace: dashboards: (из S12) — ключ lovelace: в файле один.
+# Файл дашборда генерирует links/make_links.py --ha ... и копируется в config/botty/dashboards/botty_links.yaml.
+# После добавления — перезапуск HA (новые YAML-дашборды регистрируются при старте).
+lovelace:
+  dashboards:
+    botty-links:
+      mode: yaml
+      title: Ссылки
+      icon: mdi:link-variant
+      show_in_sidebar: true
+      require_admin: false
+      filename: botty/dashboards/botty_links.yaml
+# --- /Botty Home links ---

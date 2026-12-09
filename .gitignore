@@ -33,3 +33,7 @@ models/
 
 # Office temp files
 ~$*
+
+# Botty Home links: реальные адреса и сгенерированные файлы — вне git (репозиторий публичный)
+links/*.local.json
+links/out/
