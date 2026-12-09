@@ -12,6 +12,7 @@
 | [TS-006](#ts-006) | Брандмауэр ПК: широкое правило pythonw.exe | Решена |
 | [TS-007](#ts-007) | Установка моста на N02: загрузка Codex, токен из stdin | Решена |
 | [TS-008](#ts-008) | ПК: AppData виртуализирована для Claude desktop; трей Ollama не поднимает сервер | Обход |
+| [TS-011](#ts-011) | HACS на HA 2026.12: установщик отказывает | Обход (Marketplace, ручная установка) |
 
 ## TS-001 — SSH с ПК на Pi: Permission denied при BatchMode
 - Дата / статус: 2026-12-05, решена.
@@ -88,6 +89,17 @@
 - Проверка: `curl --resolve <имя>:443:<адрес tailnet> https://<имя>/manifest.json` с N01 → 200. Факт 2026-12-07: в `.storage/http` stable — `use_x_forwarded_for: true`, `trusted_proxies` 127.0.0.1/32, ::1/128, pending нет (конфигурация подтверждена); с N01 `https://berry.<tailnet>.ts.net` → `/manifest.json`, `/`, `/botty-status/devices` — 200; в логе HA ошибок «not set-up for reverse proxies» после перезапуска нет; Funnel — tailnet only.
 - Поисковые ключи: «not set-up for reverse proxies», yaml_migration_done, trusted_proxies ignored.
 - Связи: S12 §4, B01, V11.
+
+## TS-011 — HA 2026.12: установщик HACS отказывается ставить HACS
+- Дата / статус: 2026-12-09, **обход** (HACS не ставим; Tuya Local установлен вручную из релиза GitHub).
+- Компонент: HA Container 2026.12.0 на N01, официальный установщик `get.hacs.xyz` (запуск `docker exec homeassistant bash -c "wget -O - https://get.hacs.xyz | bash -"`).
+- Симптом: скрипт находит `/config`, затем `ERROR: HACS does not work on Home Assistant 2026.11 and newer (found 2026.12.0), as it has been replaced by the native Marketplace integration`. Ничего не записывается, `custom_components/hacs` не создается.
+- Диагностика: в образе есть встроенная интеграция `marketplace` (`homeassistant/components/marketplace/manifest.json`: `integration_type: system`, `config_flow: true`, `single_config_entry`, зависимость `aiogithubapi`). Первопричина подтверждена: HACS заменен встроенным Marketplace начиная с 2026.11 (по сообщению установщика и наличию компонента в образе; документацию Marketplace не читали).
+- Рабочее решение: HACS не ставить и не обходить проверку установщика. Кастомные интеграции — либо через Marketplace (добавляет владелец в UI: Настройки → Устройства и службы → Добавить → Marketplace), либо вручную: исходники последнего релиза → `config/custom_components/<домен>`, владелец root:root, перезапуск контейнера HA. Откат — удалить каталог и перезапустить.
+- Проверка 2026-12-09: Tuya Local 2026.11.2 (минимум HA 2026.11.0 по `hacs.json`) скопирован вручную; после перезапуска HA 200 за ~10 с, в логе только штатное предупреждение «custom integration tuya_local which has not been tested», ошибок нет.
+- Поисковые ключи: get.hacs.xyz, «replaced by the native Marketplace integration», HACS 2026.11.
+- Источники: вывод установщика get.hacs.xyz (2026-12-09), https://www.home-assistant.io/integrations/marketplace (ссылка из вывода, не открывалась), https://github.com/make-all/tuya-local/releases (релиз 2026.11.2 от 2026-11-30).
+- Связи: S03, inventory V12.
 
 ## Шаблон записи TS-000 (не инцидент)
 - Дата / статус: открыта, частично решена, решена, не воспроизводится.
