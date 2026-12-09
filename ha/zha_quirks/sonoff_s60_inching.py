@@ -32,7 +32,9 @@ def inching_payload(enable: bool, seconds: float, auto_on: bool = True) -> list[
     mode = 0x00
     if enable:
         mode |= 0x80
-    if not auto_on:  # inching_mode "ON" = auto off after on
+    # Tested on S60ZBTPF fw 0x2103 (2026-12-09): mode 0x80 = auto OFF after
+    # every on; 0x81 = auto ON after every off (what we need for the router).
+    if auto_on:
         mode |= 0x01
     data = [0x01, 0x17, 0x07, 0x80, mode, 0x00,
             half_secs & 0xFF, (half_secs >> 8) & 0xFF, 0x00, 0x00]
