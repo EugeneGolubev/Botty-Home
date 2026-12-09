@@ -1,5 +1,11 @@
 # История изменений
 
+## Ссылки на ресурсы домашней сети — 2026-12-09
+- `links/`: каталог ресурсов с псевдонимами адресов (`catalog.json`), генератор `make_links.py` (HTML с фильтром и проверкой портов, YAML-дашборд HA), пример локального файла адресов; `.gitignore` — `links/*.local.json`, `links/out/`. Блок `ha/links/configuration.links.yaml`.
+- N01 (HA): бэкап `configuration.yaml` → `config/backups-botty/20261209-links/`; дашборд «Ссылки» `config/botty/dashboards/botty_links.yaml`, запись `botty-links` в блоке `lovelace: dashboards:`; `check_config`, перезапуск.
+- ПК: HTML-список с реальными адресами — в локальной папке владельца (вне git). Служба ssh-agent была остановлена — запущена.
+- inventory: LM Studio — порт 1234 (V05), стек Local LLM (V12), Samba на N01 (V13), SLZB-06MG24 найден в LAN (Z05).
+
 ## S12 (дашборд состояния, установка) — 2026-12-07
 - ПК: «Botty Status» добавлен в ярлыки 12/13 и `check-stack.ps1` проекта Local LLM (остановка/запуск со стеком, проверка задач и `/health`); S12 §7.4. Ярлык 12 теперь останавливает и Ollama целиком (задача «Botty Ollama»), 13 — запускает; inventory V09.
 - HA: reverse proxy включен владельцем в UI, доступ через `tailscale serve` проверен (200); TS-010 решена; S12 — выполнен; B01 выполнен (с iPhone работает, проверил владелец).
