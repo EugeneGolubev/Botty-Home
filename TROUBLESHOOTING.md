@@ -97,7 +97,8 @@
 - Диагностика: в образе есть встроенная интеграция `marketplace` (`homeassistant/components/marketplace/manifest.json`: `integration_type: system`, `config_flow: true`, `single_config_entry`, зависимость `aiogithubapi`). Первопричина подтверждена: HACS заменен встроенным Marketplace начиная с 2026.11 (по сообщению установщика и наличию компонента в образе; документацию Marketplace не читали).
 - Рабочее решение: HACS не ставить и не обходить проверку установщика. Кастомные интеграции — либо через Marketplace (добавляет владелец в UI: Настройки → Устройства и службы → Добавить → Marketplace), либо вручную: исходники последнего релиза → `config/custom_components/<домен>`, владелец root:root, перезапуск контейнера HA. Откат — удалить каталог и перезапустить.
 - Проверка 2026-12-09: Tuya Local 2026.11.2 (минимум HA 2026.11.0 по `hacs.json`) скопирован вручную; после перезапуска HA 200 за ~10 с, в логе только штатное предупреждение «custom integration tuya_local which has not been tested», ошибок нет.
-- Поисковые ключи: get.hacs.xyz, «replaced by the native Marketplace integration», HACS 2026.11.
+- Наблюдение 2026-12-09 (Tuya Local): вариант «SmartLife cloud-assisted device setup» после входа ответил «Unable to find any unregistered devices for the account» (по коду `config_flow.py` — нет устройств с локальным ключом), хотя розетки в своем доме Smart Life. Повтор через «…with fresh login» с новым User Code — список пришел (3 розетки + Zigbee-кнопка M4 OFFLINE). Причину первой неудачи не выясняли (гипотеза: устаревшая сессия входа).
+- Поисковые ключи: «Unable to find any unregistered devices», get.hacs.xyz, «replaced by the native Marketplace integration», HACS 2026.11.
 - Источники: вывод установщика get.hacs.xyz (2026-12-09), https://www.home-assistant.io/integrations/marketplace (ссылка из вывода, не открывалась), https://github.com/make-all/tuya-local/releases (релиз 2026.11.2 от 2026-11-30).
 - Связи: S03, inventory V12.
 
