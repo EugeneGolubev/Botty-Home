@@ -175,36 +175,43 @@ navigator.clipboard&&navigator.clipboard.writeText(b.dataset.v);b.textContent='�
 """
 
 
-def render_ha(hosts, res, generated):
-    """YAML-дашборд HA: по markdown-карточке на узел (встроенные карточки, без HACS)."""
-    by = {}
-    for r in res:
-        by.setdefault(r["host"], []).append(r)
+def render_ha(catalog, hosts, res, generated):
+    """YAML-дашборд HA: ровная сетка кнопок-ссылок по группам + карточка «Адреса и папки».
+
+    В HA попадают только ссылки, которые открываются из браузера дома или через Tailscale (поле "ha" в каталоге).
+    Служебные адреса (127.0.0.1, «только с berry», SSH, RDP) остаются в HTML.
+    """
+    q = lambda x: json.dumps(x, ensure_ascii=False)
     L = ["# Сгенерировано links/make_links.py " + generated + ". Не править вручную — перегенерировать.",
          "title: Ссылки", "views:", "  - title: Ссылки", "    path: links", "    icon: mdi:link-variant",
-         "    type: sections", "    max_columns: 3", "    sections:"]
-    for h in hosts:
-        items = by.get(h["id"], [])
+         "    type: sections", "    max_columns: 4", "    sections:"]
+    for grp in catalog.get("ha_groups", []):
+        items = [r for r in res if (r.get("ha") or {}).get("group") == grp["id"] and r.get("url")
+                 and r["url"].startswith(("http://", "https://"))]
         if not items:
             continue
-        md = [f"**{h['addr']}** · {h.get('about', '')}", ""]
+        L += ["      - type: grid", "        cards:", "          - type: heading", f"            heading: {q(grp['title'])}"]
         for r in items:
-            url = r.get("url")
-            acc = ACCESS.get(r["access"], (r["access"],))[0]
-            flag = "" if r.get("verified") else " ⚠️ не проверено"
-            note = f" — {r['note']}" if r.get("note") else ""
-            if not url:
-                md.append(f"- {r['name']}{note}")
-            elif url.startswith(("http://", "https://")) and r["access"] in ("lan", "tailnet"):
-                md.append(f"- [{r['name']}]({url}) · {acc}{flag}{note}")
-            elif url.startswith("smb://"):
-                md.append(f"- {r['name']}: `{unc(url)}` · `{url}`{flag}{note}")
-            else:
-                md.append(f"- {r['name']}: `{url}` · {acc}{flag}{note}")
-        L += ["      - type: grid", "        cards:", "          - type: heading",
-              f"            heading: {json.dumps(h['title'], ensure_ascii=False)}",
-              "          - type: markdown", "            content: |"]
-        L += [("              " + x).rstrip() for x in md]
+            L += ["          - type: button", f"            name: {q(r['ha']['label'])}",
+                  f"            icon: {r['ha'].get('icon', 'mdi:link')}", "            show_state: false",
+                  "            tap_action:", "              action: url", f"              url_path: {q(r['url'])}",
+                  "            hold_action: {action: none}",
+                  "            grid_options: {columns: 6, rows: 2}"]
+    # Адреса узлов и общие папки — одной ровной таблицей
+    md = ["| Узел | Адрес |", "|:--|:--|"]
+    for h in hosts:
+        title = h["title"].split(" (")[0]
+        link = f"[{h['addr']}](http://{h['addr']}/)" if h["id"] in ("router", "slzb") else f"`{h['addr']}`"
+        md.append(f"| {title} | {link} |")
+    shares = [r for r in res if (r.get("url") or "").startswith("smb://")]
+    if shares:
+        md += ["", "| Общая папка | Windows | Mac / iPhone |", "|:--|:--|:--|"]
+        for r in shares:
+            name = r["name"].replace("Общая папка ", "")
+            md.append(f"| {name} | `{unc(r['url'])}` | `{r['url']}` |")
+    L += ["      - type: grid", "        cards:", "          - type: heading", "            heading: Адреса и общие папки",
+          "          - type: markdown", "            grid_options: {columns: 12}", "            content: |"]
+    L += [("              " + x).rstrip() for x in md]
     return "\n".join(L) + "\n"
 
 
@@ -218,7 +225,8 @@ def main():
     ap.add_argument("--timeout", type=float, default=1.5)
     ap.add_argument("--here", help="id узла, где запущен скрипт (pc, berry…): проверять и его 127.0.0.1")
     a = ap.parse_args()
-    hosts, res, missing = build(load(a.catalog), load(a.hosts))
+    catalog = load(a.catalog)
+    hosts, res, missing = build(catalog, load(a.hosts))
     if missing:
         print("Нет адресов для: " + ", ".join(missing), file=sys.stderr)
     generated = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -229,7 +237,7 @@ def main():
         bad = [r["name"] for r in res if r.get("probe") is False]
         print(f"Проверено {sum('probe' in r for r in res)}, без ответа {len(bad)}: {', '.join(bad)}", file=sys.stderr)
     for path, text in ((a.html, a.html and render_html(hosts, res, generated, probed_from)),
-                       (a.ha, a.ha and render_ha(hosts, res, generated))):
+                       (a.ha, a.ha and render_ha(catalog, hosts, res, generated))):
         if path:
             os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
             with open(path, "w", encoding="utf-8", newline="\n") as f:
