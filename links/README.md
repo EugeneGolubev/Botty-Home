@@ -6,6 +6,8 @@
 
 Репозиторий публичный, поэтому в git только каталог с псевдонимами адресов (`catalog.json`) и генератор. Реальные адреса, имена общих папок и сгенерированные файлы — в `links/hosts.local.json` и `links/out/` (в `.gitignore`).
 
+У владельца HTML и копия `hosts.local.json` лежат в папке `Booty Home Links` рядом с папкой проекта (2026-12-09).
+
 ## Обновить список
 ```
 cp links/hosts.example.json links/hosts.local.json   # один раз, вписать адреса и общие папки
