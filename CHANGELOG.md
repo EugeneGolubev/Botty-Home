@@ -1,5 +1,8 @@
 # История изменений
 
+## Обновление безопасности HA — 2026-12-11
+- N01: HA Container 2026.12.0 → 2026.12.2 (orjson заменен meteorjson; критические уязвимости orjson). Тег в `~/homeassistant/docker-compose.yml`, бэкап `~/botty-backups/20261211-2122-ha-2026.12.2`. Документы: TS-012, inventory V03, PROGRESS.
+
 ## S15 (перезагрузка роутера) — 2026-12-09
 - N01 (HA): свой ZHA quirk `config/custom_zha_quirks/sonoff_s60_inching.py` (inching для SONOFF S60ZBTPF), `zha: custom_quirks_path` в `configuration.yaml`; пакет `router_reboot.yaml` (скрипт `botty_router_reboot`); секция «Роутер и розетки S60» на дашборде «Состояние». Бэкапы в `~/botty-backups`. Авто-включение проверено владельцем на S60 #1.
 
