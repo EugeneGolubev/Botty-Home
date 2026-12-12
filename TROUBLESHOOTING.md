@@ -6,7 +6,7 @@
 |---|---|---|
 | [TS-001](#ts-001) | SSH ПК → Pi | Решена |
 | [TS-002](#ts-002) | Hailo-10H на N02 | Решена |
-| [TS-003](#ts-003) | watchtower на N01 | Открыта |
+| [TS-003](#ts-003) | watchtower на berry | Открыта |
 | [TS-004](#ts-004) | hailo-ollama: 500 на `tools` | Обход (без tools) |
 | [TS-005](#ts-005) | Мост подписок: окружение CLI | Предотвращено |
 | [TS-006](#ts-006) | Брандмауэр ПК: широкое правило pythonw.exe | Решена |
@@ -16,7 +16,7 @@
 
 ## TS-001 — SSH с ПК на Pi: Permission denied при BatchMode
 - Дата / статус: 2026-12-05, решена.
-- Компонент: OpenSSH-клиент Windows ПК (Git Bash ssh и C:\Windows\System32\OpenSSH\ssh.exe) → sshd на N01 и N02.
+- Компонент: OpenSSH-клиент Windows ПК (Git Bash ssh и C:\Windows\System32\OpenSSH\ssh.exe) → sshd на berry и N02.
 - Симптом: `ssh -o BatchMode=yes <user>@<Pi>` → `Permission denied (publickey,password)` на обоих Pi.
 - Поисковые ключи: ssh BatchMode passphrase, ssh-agent disabled Windows, "Server accepts key" но отказ.
 - Диагностика: `ssh -v` показывает `Server accepts key: ~/.ssh/id_ed25519` — публичный ключ на Pi установлен верно. `ssh-keygen -y -P ""` не читает ключ → приватный ключ защищен паролем. Служба Windows `ssh-agent`: Stopped, StartupType Disabled. В BatchMode пароль ключа запросить нельзя.
@@ -40,13 +40,13 @@
 ## TS-006 — брандмауэр ПК: широкое правило для pythonw.exe
 - Дата / статус: 2026-12-05, решена.
 - Компонент: Windows Defender Firewall, `...\Python313\pythonw.exe`.
-- Наблюдение: мост на 0.0.0.0:8200 был доступен с N01 до создания своего правила. Найдены два включенных правила «pythonw.exe» (Inbound, Allow, TCP и UDP, любой порт, любой адрес, профили Private и Public) — вероятно, созданы окном «Разрешить доступ» при первом запуске. Любая программа на pythonw доступна из сети, включая публичные сети.
+- Наблюдение: мост на 0.0.0.0:8200 был доступен с berry до создания своего правила. Найдены два включенных правила «pythonw.exe» (Inbound, Allow, TCP и UDP, любой порт, любой адрес, профили Private и Public) — вероятно, созданы окном «Разрешить доступ» при первом запуске. Любая программа на pythonw доступна из сети, включая публичные сети.
 - Первопричина: подтверждена (`Get-NetFirewallApplicationFilter`).
 - Смягчение: мост сам отвечает 403 всем, кроме адресов из `BRIDGE_ALLOW`, и 401 без токена.
-- Рабочее решение (делает владелец от администратора): выключить широкие правила `Get-NetFirewallRule -DisplayName 'pythonw.exe' | Disable-NetFirewallRule` и создать узкое (`bridge/firewall-rule.ps1`). Откат: `Enable-NetFirewallRule` для этих правил. Проверка: с N01 `curl /health` → 200, с другого устройства LAN — нет соединения.
-- Проверка 2026-12-05: владелец выключил оба правила pythonw.exe и создал «Botty Bridge (LAN, Pi only)» (случайно дважды, копии одинаковые); с N01 `/health` → 200.
+- Рабочее решение (делает владелец от администратора): выключить широкие правила `Get-NetFirewallRule -DisplayName 'pythonw.exe' | Disable-NetFirewallRule` и создать узкое (`bridge/firewall-rule.ps1`). Откат: `Enable-NetFirewallRule` для этих правил. Проверка: с berry `curl /health` → 200, с другого устройства LAN — нет соединения.
+- Проверка 2026-12-05: владелец выключил оба правила pythonw.exe и создал «Botty Bridge (LAN, Pi only)» (случайно дважды, копии одинаковые); с berry `/health` → 200.
 - Связи: S06, R14.
-- Повтор 2026-12-06 (S05) с `ollama.exe`: после запуска `ollama serve` на 0.0.0.0:11434 (задача «Botty Ollama») появились два правила «ollama.exe» (Inbound, Allow, любой адрес, Private+Public); Ollama стала доступна с N01 и N02 до создания своего правила. У Ollama нет аутентификации, поэтому решение то же: `pc/ollama/firewall-ollama.ps1` выключает широкие правила и создает «Botty Ollama (LAN, Pi only)» (от администратора, владелец). Проверка: `Get-NetFirewallApplicationFilter` по пути `ollama.exe`.
+- Повтор 2026-12-06 (S05) с `ollama.exe`: после запуска `ollama serve` на 0.0.0.0:11434 (задача «Botty Ollama») появились два правила «ollama.exe» (Inbound, Allow, любой адрес, Private+Public); Ollama стала доступна с berry и N02 до создания своего правила. У Ollama нет аутентификации, поэтому решение то же: `pc/ollama/firewall-ollama.ps1` выключает широкие правила и создает «Botty Ollama (LAN, Pi only)» (от администратора, владелец). Проверка: `Get-NetFirewallApplicationFilter` по пути `ollama.exe`.
 
 
 ## TS-007 — установка моста на N02: загрузка Codex и токен из stdin
@@ -66,7 +66,7 @@
 - Наблюдение 2: трей-приложение `ollama app.exe`, запущенное повторно (после остановки процессов), дважды писало «ollama server not ready after retries», `server.log` пустой; `ollama serve`, запущенный напрямую, работает. Первопричина — гипотеза (связано с виртуализацией его каталога или со способом запуска из сессии агента), не проверялась.
 - Обход 2: сервер запускает задача «Botty Ollama» (`pythonw start_ollama.pyw` → `ollama serve`), ярлык трея убран из автозагрузки (`pc/ollama/install-ollama-task.ps1`, откат — `uninstall-ollama-task.ps1`). Ограничение: без трея Ollama не обновляется сама.
 - Наблюдение 3: `conhost.exe --headless powershell …` из Планировщика сразу завершался с кодом 0, скрипт не выполнялся — поэтому используется `pythonw`.
-- Проверка 2026-12-06: задача в состоянии Running, `/api/version` → 0.40.21, слушает 11434; доступ с N01 и N02.
+- Проверка 2026-12-06: задача в состоянии Running, `/api/version` → 0.40.21, слушает 11434; доступ с berry и N02.
 - Связи: S05, ADR-017, TS-005.
 
 ## TS-009 — S12: CRLF в файлах для Linux и json_attributes у rest binary_sensor
@@ -82,17 +82,17 @@
 
 ## TS-010 — HA 2026.12: блок `http:` в YAML игнорируется, через `tailscale serve` ответ 400
 - Дата / статус: 2026-12-07, **решена** (владелец включил reverse proxy в UI).
-- Компонент: HA Container 2026.12.0 на N01, Tailscale 1.106.4 (`tailscale serve` → http://127.0.0.1:8123).
+- Компонент: HA Container 2026.12.0 на berry, Tailscale 1.106.4 (`tailscale serve` → http://127.0.0.1:8123).
 - Симптом: https-адрес ts.net отвечает 400; в логе HA: «A request from a reverse proxy was received from 127.0.0.1, but your HTTP integration is not set-up for reverse proxies». При этом `check_config` показывает `use_x_forwarded_for: True` из `configuration.yaml`.
 - Первопричина: подтверждена по коду `homeassistant/components/http/config.py` установленной версии. С 2026.12 настройки HTTP хранятся в `.storage/http` (пара stable/pending); YAML импортируется один раз, флаг `yaml_migration_done` уже стоял (HA ставил его при первом запуске без `http:`), поэтому YAML больше не читается (с repair-предупреждением `yaml_still_present_after_migration`). Изменение — через UI (Настройки → Система → Сеть) или websocket `http/config/configure`; новая конфигурация пробная и откатывается через 5 минут, если не подтвердить (`http/config/promote`).
 - Решение: блок `http:` убран из `configuration.yaml` и `ha/monitoring/configuration.s12.yaml`; владелец включает в UI X-Forwarded-For и доверенные прокси `127.0.0.1`, `::1`, затем подтверждает конфигурацию. `.storage/http` вручную не правится.
-- Проверка: `curl --resolve <имя>:443:<адрес tailnet> https://<имя>/manifest.json` с N01 → 200. Факт 2026-12-07: в `.storage/http` stable — `use_x_forwarded_for: true`, `trusted_proxies` 127.0.0.1/32, ::1/128, pending нет (конфигурация подтверждена); с N01 `https://berry.<tailnet>.ts.net` → `/manifest.json`, `/`, `/botty-status/devices` — 200; в логе HA ошибок «not set-up for reverse proxies» после перезапуска нет; Funnel — tailnet only.
+- Проверка: `curl --resolve <имя>:443:<адрес tailnet> https://<имя>/manifest.json` с berry → 200. Факт 2026-12-07: в `.storage/http` stable — `use_x_forwarded_for: true`, `trusted_proxies` 127.0.0.1/32, ::1/128, pending нет (конфигурация подтверждена); с berry `https://berry.<tailnet>.ts.net` → `/manifest.json`, `/`, `/botty-status/devices` — 200; в логе HA ошибок «not set-up for reverse proxies» после перезапуска нет; Funnel — tailnet only.
 - Поисковые ключи: «not set-up for reverse proxies», yaml_migration_done, trusted_proxies ignored.
 - Связи: S12 §4, B01, V11.
 
 ## TS-011 — HA 2026.12: установщик HACS отказывается ставить HACS
 - Дата / статус: 2026-12-09, **обход** (HACS не ставим; Tuya Local установлен вручную из релиза GitHub).
-- Компонент: HA Container 2026.12.0 на N01, официальный установщик `get.hacs.xyz` (запуск `docker exec homeassistant bash -c "wget -O - https://get.hacs.xyz | bash -"`).
+- Компонент: HA Container 2026.12.0 на berry, официальный установщик `get.hacs.xyz` (запуск `docker exec homeassistant bash -c "wget -O - https://get.hacs.xyz | bash -"`).
 - Симптом: скрипт находит `/config`, затем `ERROR: HACS does not work on Home Assistant 2026.11 and newer (found 2026.12.0), as it has been replaced by the native Marketplace integration`. Ничего не записывается, `custom_components/hacs` не создается.
 - Диагностика: в образе есть встроенная интеграция `marketplace` (`homeassistant/components/marketplace/manifest.json`: `integration_type: system`, `config_flow: true`, `single_config_entry`, зависимость `aiogithubapi`). Первопричина подтверждена: HACS заменен встроенным Marketplace начиная с 2026.11 (по сообщению установщика и наличию компонента в образе; документацию Marketplace не читали).
 - Рабочее решение: HACS не ставить и не обходить проверку установщика. Кастомные интеграции — либо через Marketplace (добавляет владелец в UI: Настройки → Устройства и службы → Добавить → Marketplace), либо вручную: исходники последнего релиза → `config/custom_components/<домен>`, владелец root:root, перезапуск контейнера HA. Откат — удалить каталог и перезапустить.
@@ -120,12 +120,12 @@
 Перед внешним поиском проверить этот файл по компоненту, точной ошибке, симптомам и версии. Проверить применимость старого решения; не выполнять команды вслепую. Если найдено совпадение, дополнить существующую запись новым наблюдением, не создавать дубль. Если не найдено, создать TS с новым ID. Даже неудачную диагностику фиксировать как открытую. Архитектурные причины выбора хранятся в DECISIONS.md, здесь только технические доказательства и устранение.
 
 ## TS-012 — HA: критическая уязвимость orjson, обновление до 2026.12.2
-- Дата / статус: 2026-12-11, **решена** (N01 обновлен до 2026.12.2).
-- Компонент: HA Container 2026.12.0 на N01 (уязвимы 2026.12.1 и старше).
+- Дата / статус: 2026-12-11, **решена** (berry обновлен до 2026.12.2).
+- Компонент: HA Container 2026.12.0 на berry (уязвимы 2026.12.1 и старше).
 - Источник: [блог HA, 2026-12-11](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/), [релизы core](https://github.com/home-assistant/core/releases) (прочитано 2026-12-11). Trail of Bits 2026-12-10 раскрыл критические уязвимости в библиотеке JSON orjson: выполнение кода при сериализации недоверенных данных и подмена разбора недоверенного JSON. CVE в блоге HA не указан. Признаков эксплуатации в HA нет. В 2026.12.2 orjson заменен форком meteorjson (#197772); Nabu Casa отключает удаленный доступ Link для 2026.12.1 и старше (у нас не используется, доступ через Tailscale).
 - Действия: образ `2026.12.2` скачан заранее (простоя нет); HA остановлен (`docker compose stop`), полная копия `config` (с БД) — `~/botty-backups/20261211-2122-ha-2026.12.2/config.tgz` (25 МБ) + старый `docker-compose.yml` и ID образа 2026.12.0 (`image-before.txt`); тег в `docker-compose.yml` → 2026.12.2, `docker compose up -d homeassistant`. Остальные контейнеры не тронуты. Простой ~1 мин.
 - Проверка 2026-12-11: `__version__` 2026.12.2; `import orjson` указывает на `meteorjson/__init__.py` 3.13.0; `/manifest.json` 200 сразу после старта, `/`, `/lovelace`, `/botty-status` — 200; все записи интеграций на месте (ZHA, SMLIGHT, 3× Tuya Local, Ollama, llama.cpp, mobile_app и др.); TCP-соединения HA к координатору SLZB-06MG24 (6638) и к трем Wi-Fi-розеткам (6668) установлены, `zigbee.db` пишется. Новых ошибок нет: в логе только таймауты `rest`/`llama_cpp` к ПК — на ПК не запущены «Botty Status» и мост (стек выключен), к обновлению не относится; предупреждение recorder о нечистом завершении БД после остановки — штатное.
-- Проверка на компрометацию 2026-12-11 (после обновления): пользователи HA — только владелец и системный; 7 токенов, все последние входы из LAN; неудачных входов в журналах с 2026-12-09 нет (кроме тестового `curl` агента), `ip_bans.yaml` нет; файлы конфигурации за 7 дней изменены только в работах S06/S12/S03/S15; свой код — только `tuya_local` и quirk S60; в контейнере только HA и go2rtc; HA снаружи — только LAN и tailnet, Funnel выкл.; SSH на N01: 0 неудачных попыток за 7 дней, один ключ. Проброс портов на роутере: владелец не настраивал (со слов владельца, интерфейс роутера агенту недоступен); UPnP IGD роутер не объявляет (SSDP-поиск с N01 видит только DLNA Plex), значит программы не могут открыть порты сами. Попутно: на N01 в LAN открыты xrdp 3389, VNC 5900, Samba. Инструкция владельцу — документ «Ручное обновление Home Assistant на N01».
+- Проверка на компрометацию 2026-12-11 (после обновления): пользователи HA — только владелец и системный; 7 токенов, все последние входы из LAN; неудачных входов в журналах с 2026-12-09 нет (кроме тестового `curl` агента), `ip_bans.yaml` нет; файлы конфигурации за 7 дней изменены только в работах S06/S12/S03/S15; свой код — только `tuya_local` и quirk S60; в контейнере только HA и go2rtc; HA снаружи — только LAN и tailnet, Funnel выкл.; SSH на berry: 0 неудачных попыток за 7 дней, один ключ. Проброс портов на роутере: владелец не настраивал (со слов владельца, интерфейс роутера агенту недоступен); UPnP IGD роутер не объявляет (SSDP-поиск с berry видит только DLNA Plex), значит программы не могут открыть порты сами. Попутно: на berry в LAN открыты xrdp 3389, VNC 5900, Samba. Инструкция владельцу — документ «Ручное обновление Home Assistant на berry».
 - Откат: в `~/homeassistant/docker-compose.yml` вернуть тег 2026.12.0 (образ остался локально), `docker compose up -d`; при порче конфигурации — остановить HA и распаковать `config.tgz` (файлы root, через `docker run --entrypoint tar`). Откат на уязвимую версию — только временно.
 - Предотвращение: watchtower для HA выключен (тег закреплен) — обновления безопасности ставить вручную; следить за блогом HA. Старый образ 2026.12.0 (~0,7 ГБ) удалить после нескольких дней работы.
 - Поисковые ключи: orjson, meteorjson, 2026.12.2, critical security update, Home Assistant Link disabled.
@@ -146,9 +146,9 @@
 - Источники (2026-12-05): [Hailo community: deadlock hailo_pci, no_power_mode](https://community.hailo.ai/t/bug-deadlock-in-hailo-pci-driver-on-raspberry-pi-5-kernel-6-12-x/15259); [Hailo-10H деградация, ASPM/D3hot](https://community.hailo.ai/t/hailo-10h-throughput-degrades-irreversibly-within-minutes-of-continuous-use-125-41-fps-only-host-reboot-recovers/19218); [Hailo-10H таймауты на AI HAT+ 2](https://community.hailo.ai/t/hailo-10h-on-raspberry-pi-ai-hat-2-times-out-during-inference-including-direct-hailortcli-run2/18868).
 - Связи: S01, S04, N02, V04.
 
-## TS-003 — watchtower на N01 в цикле перезапуска
+## TS-003 — watchtower на berry в цикле перезапуска
 - Дата / статус: 2026-12-05, открыта. Ничего не менялось.
-- Компонент: N01, контейнер watchtower (containrrr/watchtower:latest) в стеке telegrambotonsteroids; Docker 29.5.3.
+- Компонент: berry, контейнер watchtower (containrrr/watchtower:latest) в стеке telegrambotonsteroids; Docker 29.5.3.
 - Симптом: статус `Restarting (1)`, compose-проект `restarting(1), running(6)`. Лог раз в минуту: `client version 1.25 is too old. Minimum supported API version is 1.40`.
 - Первопричина: подтверждена по логу — образ watchtower использует Docker API 1.25, а Docker 29 требует минимум 1.40. Автообновление контейнеров стека фактически не работает.
 - Остальные контейнеры работают.

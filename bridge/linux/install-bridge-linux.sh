@@ -1,6 +1,6 @@
 #!/bin/sh
 # Установка моста подписок на Linux (N02). Запуск из каталога bridge/:
-#   sudo sh linux/install-bridge-linux.sh --allow "<IP N01>,<IP N01 Wi-Fi>" [--token-stdin]
+#   sudo sh linux/install-bridge-linux.sh --allow "<IP berry>,<IP berry Wi-Fi>" [--token-stdin]
 # --token-stdin: BRIDGE_TOKEN читается из stdin (перенос токена с ПК без вывода на экран);
 # без него при первой установке токен генерируется. Существующий bridge.env сохраняется
 # (меняется только BRIDGE_ALLOW). CLI ставятся отдельно, под пользователем botty (см. S06 §6).

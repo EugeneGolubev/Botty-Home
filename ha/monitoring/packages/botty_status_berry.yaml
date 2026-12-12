@@ -1,4 +1,4 @@
-# Сгенерировано make_host_package.py из hosts/berry.json. Узел: berry (N01): HA, Telegram-бот, Plex.
+# Сгенерировано make_host_package.py из hosts/berry.json. Узел: berry: HA, Telegram-бот, Plex.
 rest:
   - resource: !secret botty_status_url_berry
     headers:

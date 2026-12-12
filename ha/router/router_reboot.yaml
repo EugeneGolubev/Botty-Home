@@ -1,7 +1,7 @@
 # Botty Home S15: перезагрузка роутера через SONOFF S60ZBTPF #1 (Общая комната).
 # Розетка сама включается через 30 с после выключения (inching, custom ZHA quirk
 # ha/zha_quirks/sonoff_s60_inching.py → config/custom_zha_quirks/). Сеть для включения не нужна.
-# На N01: config/botty/packages/router_reboot.yaml
+# На berry: config/botty/packages/router_reboot.yaml
 script:
   botty_router_reboot:
     alias: Перезагрузить роутер
