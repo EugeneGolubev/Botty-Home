@@ -1,0 +1,135 @@
+# Botty Home S16: дашборд «Новости» (YAML-режим, файл в git). Только встроенные карточки.
+# Данные — атрибуты sensor.botty_news (ha/news/botty_news_package.yaml). Новый раздел: категория
+# в botty_news.py (CATEGORIES/SECTIONS), атрибут в json_attributes пакета и копия секции ниже.
+title: Новости
+views:
+  - title: Новости
+    path: news
+    icon: mdi:newspaper-variant-multiple
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Сводка
+            icon: mdi:newspaper-variant-multiple
+          - type: button
+            name: Обновить сейчас
+            icon: mdi:refresh
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.botty_news_refresh
+            grid_options: {columns: 6, rows: 1}
+          - type: tile
+            entity: sensor.botty_news
+            name: Свежих
+            grid_options: {columns: 6}
+          - type: markdown
+            text_only: true
+            content: |
+              {%- set a = states.sensor.botty_news.attributes if states.sensor.botty_news else {} %}
+              {%- set c = a.get('counts', {}) %}
+              Обновлено: **{{ as_timestamp(a.updated) | timestamp_custom('%d.%m %H:%M') if a.get('updated') else '—' }}**
+              Касается нас: **{{ c.get('ours', 0) }}** · уязвимости: **{{ c.get('security', 0) }}** · AI: **{{ c.get('ai', 0) }}** · технологии: **{{ c.get('tech', 0) }}** · прочее: **{{ c.get('other', 0) }}**
+              {%- if a.get('inbox_waiting') %}
+              Ждут обработки во входящих: {{ a.inbox_waiting }}
+              {%- endif %}
+              {%- if a.get('rejected_count') %}
+
+              ⚠️ **Отклонено файлов: {{ a.rejected_count }}** — причины в папке `rejected/` (файлы `*.reason.txt`):
+              {%- for f in a.rejected %}
+              - `{{ f }}`
+              {% endfor %}
+              {%- endif %}
+      - type: grid
+        cards:
+          - type: heading
+            heading: Касается нас
+            icon: mdi:home-alert
+          - type: markdown
+            text_only: true
+            content: |
+              {%- set sev = {'critical': '🔴', 'high': '🟠', 'medium': '🟡', 'low': '⚪'} %}
+              {%- set items = state_attr('sensor.botty_news', 'ours') or [] %}
+              {%- for i in items %}
+              {{ sev.get(i.get('severity'), '▪️') }} **[{{ i.title | replace('[', '(') | replace(']', ')') }}]({{ i.url }})**{{ ' 🔁' if i.get('updated_at') }}
+              <small>{{ i.date }} · {{ i.src }}{{ (' · ' ~ i.affects | join(', ')) if i.get('affects') }}{{ (' · ' ~ i.cve | join(', ')) if i.get('cve') }}</small>
+              {{ i.summary }}
+
+              {% else %}
+              _Пока пусто._
+              {% endfor %}
+      - type: grid
+        cards:
+          - type: heading
+            heading: Уязвимости
+            icon: mdi:shield-alert
+          - type: markdown
+            text_only: true
+            content: |
+              {%- set sev = {'critical': '🔴', 'high': '🟠', 'medium': '🟡', 'low': '⚪'} %}
+              {%- set items = state_attr('sensor.botty_news', 'security') or [] %}
+              {%- for i in items %}
+              {{ sev.get(i.get('severity'), '▪️') }} **[{{ i.title | replace('[', '(') | replace(']', ')') }}]({{ i.url }})**{{ ' 🔁' if i.get('updated_at') }}
+              <small>{{ i.date }} · {{ i.src }}{{ (' · ' ~ i.affects | join(', ')) if i.get('affects') }}{{ (' · ' ~ i.cve | join(', ')) if i.get('cve') }}</small>
+              {{ i.summary }}
+
+              {% else %}
+              _Пока пусто._
+              {% endfor %}
+      - type: grid
+        cards:
+          - type: heading
+            heading: AI
+            icon: mdi:robot-outline
+          - type: markdown
+            text_only: true
+            content: |
+              {%- set sev = {'critical': '🔴', 'high': '🟠', 'medium': '🟡', 'low': '⚪'} %}
+              {%- set items = state_attr('sensor.botty_news', 'ai') or [] %}
+              {%- for i in items %}
+              {{ sev.get(i.get('severity'), '▪️') }} **[{{ i.title | replace('[', '(') | replace(']', ')') }}]({{ i.url }})**{{ ' 🔁' if i.get('updated_at') }}
+              <small>{{ i.date }} · {{ i.src }}{{ (' · ' ~ i.affects | join(', ')) if i.get('affects') }}{{ (' · ' ~ i.cve | join(', ')) if i.get('cve') }}</small>
+              {{ i.summary }}
+
+              {% else %}
+              _Пока пусто._
+              {% endfor %}
+      - type: grid
+        cards:
+          - type: heading
+            heading: Технологии
+            icon: mdi:chip
+          - type: markdown
+            text_only: true
+            content: |
+              {%- set sev = {'critical': '🔴', 'high': '🟠', 'medium': '🟡', 'low': '⚪'} %}
+              {%- set items = state_attr('sensor.botty_news', 'tech') or [] %}
+              {%- for i in items %}
+              {{ sev.get(i.get('severity'), '▪️') }} **[{{ i.title | replace('[', '(') | replace(']', ')') }}]({{ i.url }})**{{ ' 🔁' if i.get('updated_at') }}
+              <small>{{ i.date }} · {{ i.src }}{{ (' · ' ~ i.affects | join(', ')) if i.get('affects') }}{{ (' · ' ~ i.cve | join(', ')) if i.get('cve') }}</small>
+              {{ i.summary }}
+
+              {% else %}
+              _Пока пусто._
+              {% endfor %}
+      - type: grid
+        cards:
+          - type: heading
+            heading: Прочее
+            icon: mdi:newspaper
+          - type: markdown
+            text_only: true
+            content: |
+              {%- set sev = {'critical': '🔴', 'high': '🟠', 'medium': '🟡', 'low': '⚪'} %}
+              {%- set items = state_attr('sensor.botty_news', 'other') or [] %}
+              {%- for i in items %}
+              {{ sev.get(i.get('severity'), '▪️') }} **[{{ i.title | replace('[', '(') | replace(']', ')') }}]({{ i.url }})**{{ ' 🔁' if i.get('updated_at') }}
+              <small>{{ i.date }} · {{ i.src }}{{ (' · ' ~ i.affects | join(', ')) if i.get('affects') }}{{ (' · ' ~ i.cve | join(', ')) if i.get('cve') }}</small>
+              {{ i.summary }}
+
+              {% else %}
+              _Пока пусто._
+              {% endfor %}

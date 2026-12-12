@@ -1,0 +1,19 @@
+# --- Botty Home S16: дайджест новостей ---
+# Слить с существующими ключами configuration.yaml (lovelace:, recorder: — по одному разу на файл).
+# packages уже подключены в S12: homeassistant: packages: !include_dir_named botty/packages
+lovelace:
+  dashboards:
+    botty-news:
+      mode: yaml
+      title: Новости
+      icon: mdi:newspaper-variant-multiple
+      show_in_sidebar: true
+      require_admin: false
+      filename: botty/dashboards/botty_news.yaml
+
+# Атрибуты сенсора большие (десятки КБ) — в историю не пишем.
+recorder:
+  exclude:
+    entities:
+      - sensor.botty_news
+# --- /Botty Home S16 ---
