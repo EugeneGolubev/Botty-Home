@@ -4,7 +4,7 @@
 ## 1. Узлы
 | Узел | Компоненты | Режим работы |
 |---|---|---|
-| Raspberry Pi (HA-хост) | Home Assistant Container; при необходимости Mosquitto и Zigbee2MQTT. «Старый» Pi (N01, тоже Pi 5 8 ГБ, NVMe) — выбран на S01 (ADR-002) | Всегда включен |
+| Raspberry Pi (HA-хост) | Home Assistant Container; при необходимости Mosquitto и Zigbee2MQTT. «Старый» Pi (berry, тоже Pi 5 8 ГБ, NVMe) — выбран на S01 (ADR-002) | Всегда включен |
 | Raspberry Pi 5 (N02) | AI HAT+ 2 (Hailo-10H), hailo-ollama (порт 8000), диспетчер входа «Hailo» (S04); позже голос Hailo (S11) | Всегда включен |
 | Windows ПК | Ollama (локальные LLM для HA и диспетчера, ADR-017), LM Studio (для владельца), ComfyUI (картинки, позже) | По требованию (ADR-005) |
 | Подписки | Claude, ChatGPT, Gemini через официальные клиенты/CLI; без платных API (ADR-010) | По явному выбору |
@@ -49,7 +49,7 @@
 - аутентификация HA и диспетчера → bridge токеном; только локальная сеть;
 - лог без текста запросов по умолчанию.
 
-Реализовано на S06 ([S06](stages/S06.md), ADR-015): порт 8200, `POST /ask` (диспетчер и фразы HA, провайдеры claude/chatgpt/gemini) и `/v1/chat/completions` (только HA llama.cpp, без Gemini); токен + список адресов Pi. С 2026-12-06 — systemd-сервис на N02 под пользователем `botty`, доступ только с N01 и локально (диспетчер), nftables на порт 8200 (ADR-016, [S06 §6](stages/S06.md#6-мост-на-n02-adr-016)). Контракт API — в [S06 §2](stages/S06.md#контракт-api).
+Реализовано на S06 ([S06](stages/S06.md), ADR-015): порт 8200, `POST /ask` (диспетчер и фразы HA, провайдеры claude/chatgpt/gemini) и `/v1/chat/completions` (только HA llama.cpp, без Gemini); токен + список адресов Pi. С 2026-12-06 — systemd-сервис на N02 под пользователем `botty`, доступ только с berry и локально (диспетчер), nftables на порт 8200 (ADR-016, [S06 §6](stages/S06.md#6-мост-на-n02-adr-016)). Контракт API — в [S06 §2](stages/S06.md#контракт-api).
 
 ## 5. Границы доверия и безопасность
 - HA, hailo-ollama, диспетчер, Ollama и bridge доступны только из домашней сети; наружу порты не открываются. Ollama без аутентификации — только брандмауэр Windows для адресов Pi (ADR-017). LM Studio слушает только 127.0.0.1.

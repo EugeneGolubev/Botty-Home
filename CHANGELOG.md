@@ -1,25 +1,28 @@
 # История изменений
 
+## Переименование N01 → berry — 2026-12-12
+- Документы и комментарии в коде: узел N01 называется по имени хоста `berry` (решение владельца). Имя правила брандмауэра ПК «Botty Status (LAN, N01 only)» оставлено как есть — это реальное имя существующего правила. archive/ не менялся.
+
 ## S15 (перезагрузка роутера) — 2026-12-09
-- N01 (HA): свой ZHA quirk `config/custom_zha_quirks/sonoff_s60_inching.py` (inching для SONOFF S60ZBTPF), `zha: custom_quirks_path` в `configuration.yaml`; пакет `router_reboot.yaml` (скрипт `botty_router_reboot`); секция «Роутер и розетки S60» на дашборде «Состояние». Бэкапы в `~/botty-backups`. Авто-включение проверено владельцем на S60 #1.
+- berry (HA): свой ZHA quirk `config/custom_zha_quirks/sonoff_s60_inching.py` (inching для SONOFF S60ZBTPF), `zha: custom_quirks_path` в `configuration.yaml`; пакет `router_reboot.yaml` (скрипт `botty_router_reboot`); секция «Роутер и розетки S60» на дашборде «Состояние». Бэкапы в `~/botty-backups`. Авто-включение проверено владельцем на S60 #1.
 
 ## S03 (установка) — 2026-12-09
-- N01/HA: ZHA с SLZB-06MG24; Tuya Local (3 Wi-Fi-розетки); кнопка M4 в ZHA; 2 автоматизации кнопка → розетки (проверены владельцем). Обновлены S03 §9, PROGRESS, inventory Z01–Z06.
+- berry/HA: ZHA с SLZB-06MG24; Tuya Local (3 Wi-Fi-розетки); кнопка M4 в ZHA; 2 автоматизации кнопка → розетки (проверены владельцем). Обновлены S03 §9, PROGRESS, inventory Z01–Z06.
 
 ## S03 (Tuya Local для Wi-Fi-розеток) — 2026-12-09
-- N01 (HA): бэкап конфигурации `~/botty-backups/20261209-tuya-local/config.tgz`; установлена кастомная интеграция Tuya Local 2026.11.2 (`config/custom_components/tuya_local`, из релиза GitHub), перезапущен только контейнер HA; остальные контейнеры не тронуты (имена и ID совпадают).
+- berry (HA): бэкап конфигурации `~/botty-backups/20261209-tuya-local/config.tgz`; установлена кастомная интеграция Tuya Local 2026.11.2 (`config/custom_components/tuya_local`, из релиза GitHub), перезапущен только контейнер HA; остальные контейнеры не тронуты (имена и ID совпадают).
 - HACS не установлен: установщик отказывает на HA 2026.11+, его заменил встроенный Marketplace ([TS-011](TROUBLESHOOTING.md#ts-011)).
 - Документы: TS-011, inventory V12, PROGRESS (S03).
-- Владелец добавил 3 Wi-Fi-розетки в Tuya Local. N01 (HA): `automations.yaml` (был пуст; копия в том же бэкапе) — 2 автоматизации кнопки TS0044 → розетки 1/2; `check_config` без ошибок, перезапуск только HA. Inventory Z02, Z04, Z06.
+- Владелец добавил 3 Wi-Fi-розетки в Tuya Local. berry (HA): `automations.yaml` (был пуст; копия в том же бэкапе) — 2 автоматизации кнопки TS0044 → розетки 1/2; `check_config` без ошибок, перезапуск только HA. Inventory Z02, Z04, Z06.
 
 ## S12 (дашборд состояния, установка) — 2026-12-07
 - ПК: «Botty Status» добавлен в ярлыки 12/13 и `check-stack.ps1` проекта Local LLM (остановка/запуск со стеком, проверка задач и `/health`); S12 §7.4. Ярлык 12 теперь останавливает и Ollama целиком (задача «Botty Ollama»), 13 — запускает; inventory V09.
 - HA: reverse proxy включен владельцем в UI, доступ через `tailscale serve` проверен (200); TS-010 решена; S12 — выполнен; B01 выполнен (с iPhone работает, проверил владелец).
-- S12 §7: сводка «что и где настроено» по узлам (N01, HA, N02, ПК, репозиторий) и что осталось владельцу; журнал — §8.
+- S12 §7: сводка «что и где настроено» по узлам (berry, HA, N02, ПК, репозиторий) и что осталось владельцу; журнал — §8.
 - Дашборд: сводка и сервисы списком, кнопка обновления, аптайм в днях, 4 колонки.
-- N01, N02, ПК: установлен агент `botty-status` (V10); N02 — правило nftables для 8300; ПК — задача «Botty Status» (правило брандмауэра — владелец).
-- N01 (HA): бэкап `config/backups-botty/20261207-s12/`, пакеты и дашборд «Состояние» в `config/botty/`, блок S12 в `configuration.yaml`, секреты агентов; `check_config`, перезапуск.
-- N01: установлен Tailscale (V11, B01), вход владельцем, `tailscale serve` для HA (tailnet only), DNS не изменен. Блок `http:` убран из YAML HA — в 2026.12 он игнорируется, reverse proxy задается в UI ([TS-010](TROUBLESHOOTING.md#ts-010)).
+- berry, N02, ПК: установлен агент `botty-status` (V10); N02 — правило nftables для 8300; ПК — задача «Botty Status» (правило брандмауэра — владелец).
+- berry (HA): бэкап `config/backups-botty/20261207-s12/`, пакеты и дашборд «Состояние» в `config/botty/`, блок S12 в `configuration.yaml`, секреты агентов; `check_config`, перезапуск.
+- berry: установлен Tailscale (V11, B01), вход владельцем, `tailscale serve` для HA (tailnet only), DNS не изменен. Блок `http:` убран из YAML HA — в 2026.12 он игнорируется, reverse proxy задается в UI ([TS-010](TROUBLESHOOTING.md#ts-010)).
 - Код: процент диска как в `df`; генератор пакетов — подробности проверок отдельными сенсорами (у `rest` `binary_sensor` нет `json_attributes`), UTF-8/LF на Windows; пакеты и дашборд перегенерированы; `.gitattributes` — LF для `monitoring/` и `ha/` ([TS-009](TROUBLESHOOTING.md#ts-009)).
 
 ## Бэклог — 2026-12-06
@@ -29,14 +32,14 @@
 - ПК: установлена Ollama 0.40.21 (согласовано владельцем); модели LM Studio подключены жесткими ссылками (`pc/ollama/import-gguf.ps1`, 0 МБ сверху); задача Планировщика «Botty Ollama» (`pc/ollama/install-ollama-task.ps1`, `pythonw`), трей убран из автозагрузки; модель «ПК» — псевдоним `botty-pc` = Qwen3.5-9B (`set-pc-model.ps1`); скрипт брандмауэра `firewall-ollama.ps1` (запускает владелец).
 - Замер LM Studio vs Ollama на 5 моделях (русский, скорость, VRAM, вызов инструментов HA) — [S05 §2](docs/stages/S05.md).
 - Диспетчер: маршрут `pc` → Ollama `/api/chat` с историей разговора; вопросы, которые HA ошибочно принимал за команду без цели (`no_valid_targets` без слов про устройства), уходят на ПК. Развернут на N02 (бэкапы `.py` и env), в env добавлены `PC_URL`, `PC_MODEL`. Тесты: 19 OK. Пример env: `BRIDGE_URL` → 127.0.0.1 (как на N02).
-- N01 (HA): бэкап `.storage` перед настройкой агента «ПК» (агента добавляет владелец).
+- berry (HA): бэкап `.storage` перед настройкой агента «ПК» (агента добавляет владелец).
 - Документы: docs/stages/S05.md, ADR-017, TS-008, TS-006 (повтор с ollama.exe), inventory (N03, M06, M08, V05, V07, V09), architecture, roadmap, PROGRESS.
 
 ## S06 (мост на N02) — 2026-12-06
 - Мост подписок работает под Linux: пути, рабочий каталог и лог из настроек, явные пути к CLI, токен `claude setup-token` из файла только для процесса `claude`; `bridge/linux/` — установка, откат, systemd-юниты, правило nftables для порта 8200, скрипт ввода токена. Тесты: 14 OK.
-- N02: пользователь `botty`, Claude Code 2.1.337 и Codex CLI 0.174.0 под ним, службы `botty-bridge` и `botty-bridge-fw`; вход в подписки сделал владелец. Диспетчер: `BRIDGE_URL` → 127.0.0.1 (бэкап env). N01 (HA): секрет `botty_bridge_ask_url` → N02 (бэкап, check_config, перезапуск).
+- N02: пользователь `botty`, Claude Code 2.1.337 и Codex CLI 0.174.0 под ним, службы `botty-bridge` и `botty-bridge-fw`; вход в подписки сделал владелец. Диспетчер: `BRIDGE_URL` → 127.0.0.1 (бэкап env). berry (HA): секрет `botty_bridge_ask_url` → N02 (бэкап, check_config, перезапуск).
 - ПК: мост удален (`bridge/uninstall-bridge.ps1`), подписки работают через N02.
-- Тексты «мост недоступен» без упоминания ПК: диспетчер (развернут на N02, бэкап `.py`) и шаблон HA (применен на N01, бэкап `configuration.yaml`, HA перезапущен).
+- Тексты «мост недоступен» без упоминания ПК: диспетчер (развернут на N02, бэкап `.py`) и шаблон HA (применен на berry, бэкап `configuration.yaml`, HA перезапущен).
 - Документы: ADR-016, TS-007, S06 §6, inventory (V08, C01, C02), architecture §4, roadmap, PROGRESS.
 
 ## S03 (Zigbee, исследование) — 2026-12-05
@@ -46,23 +49,23 @@
 - Диспетчер: «Спроси Claude / ChatGPT» → мост подписок на ПК (S06 §4), Gemini исключен. На N02 обновлен код, в env добавлены BRIDGE_URL/BRIDGE_TOKEN, сделаны .bak-копии. Проверка: Claude ответил через диспетчер за 41 с. Тесты: 13 OK.
 
 ## S06 (подписки) — 2026-12-05
-- ПК: установлен мост подписок `bridge/botty_bridge.py` (задача Планировщика «Botty Bridge», порт 8200, токен и список адресов Pi вне git). Проверка: три CLI отвечают через `/ask`, отказываются читать файлы и выполнять команды; `/v1/chat/completions` держит контекст; доступ с N01 (200, без токена 401); 13 юнит-тестов.
-- N01 (HA): бэкап конфига, добавлены rest_command, intent_script и custom sentences «спроси Claude/ChatGPT/Gemini …», HA перезапущен, ошибок нет.
-- 2026-12-06: Gemini выключен в мосте и убран из фраз HA (решение владельца), HA перезапущен; вариант «мост на N01» записан в roadmap.
+- ПК: установлен мост подписок `bridge/botty_bridge.py` (задача Планировщика «Botty Bridge», порт 8200, токен и список адресов Pi вне git). Проверка: три CLI отвечают через `/ask`, отказываются читать файлы и выполнять команды; `/v1/chat/completions` держит контекст; доступ с berry (200, без токена 401); 13 юнит-тестов.
+- berry (HA): бэкап конфига, добавлены rest_command, intent_script и custom sentences «спроси Claude/ChatGPT/Gemini …», HA перезапущен, ошибок нет.
+- 2026-12-06: Gemini выключен в мосте и убран из фраз HA (решение владельца), HA перезапущен; вариант «мост на berry» записан в roadmap.
 - Документы: docs/stages/S06.md, ADR-013 принят, ADR-015, TS-005, TS-006, inventory (V08, C01–C03), architecture §4, subscriptions, PROGRESS.
 
 ## S04 (диспетчер Hailo) — 2026-12-05
 - Замер классификации на Hailo (24/40) → маршрут без LLM (уточнение ADR-014, R17). Добавлен `dispatcher/` (Python, только стандартная библиотека, тесты unittest), установлен на N02 как botty-dispatcher.service, порт 8100, токен в /etc/botty-dispatcher.env. Проверка: /health, 401 без токена, маршруты template / ha (HA не настроен → понятная ошибка) / pc / cloud. Обновлены architecture, requirements, inventory (V07), TS-004, PROGRESS, S04.
 
 ## S04 (Hailo, часть 1) — 2026-12-05
-- N02: `/etc/modprobe.d/hailo1x.conf` (`no_power_mode=Y`) и перезагрузка — Hailo-10H больше не засыпает ([TS-002](TROUBLESHOOTING.md#ts-002) решена). Создан systemd-сервис hailo-ollama (порт 8000, каталог /var/lib/hailo-ollama). Проверка: identify → HAILO10H, `/api/chat` отвечает, доступ с N01.
+- N02: `/etc/modprobe.d/hailo1x.conf` (`no_power_mode=Y`) и перезагрузка — Hailo-10H больше не засыпает ([TS-002](TROUBLESHOOTING.md#ts-002) решена). Создан systemd-сервис hailo-ollama (порт 8000, каталог /var/lib/hailo-ollama). Проверка: identify → HAILO10H, `/api/chat` отвечает, доступ с berry.
 - Найдено: hailo-ollama не принимает `tools`, поэтому интеграция Ollama в HA не работает ([TS-004](TROUBLESHOOTING.md#ts-004)); русские ответы моделей Hailo слабые.
 - Решение владельца: два входа — диспетчер Hailo и HA (ADR-014; ADR-009 частично заменено, уточнены ADR-012, ADR-013). Обновлены architecture, requirements (R01, R02, R11, R12, R16; новые R17, R18), roadmap (S04 — диспетчер Hailo, новый S11 — голос Hailo), inventory (N02, V04, M01–M05), PROGRESS; добавлен docs/stages/S04.md.
 
 ## S02 (Home Assistant) — 2026-12-05
-- N01: создан compose-проект homeassistant (~/homeassistant), запущен HA Container 2026.12.0 (host network, тег закреплен, watchtower отключен меткой). Проверка: контейнер Up, RestartCount 0, HTTP 302 на 8123 с N01 и с ПК, ошибок в логах нет; бот (V01) и Plex (V02) работают, их контейнеры не трогались. Свободное место на SSD N01: 23 → 20 ГБ.
+- berry: создан compose-проект homeassistant (~/homeassistant), запущен HA Container 2026.12.0 (host network, тег закреплен, watchtower отключен меткой). Проверка: контейнер Up, RestartCount 0, HTTP 302 на 8123 с berry и с ПК, ошибок в логах нет; бот (V01) и Plex (V02) работают, их контейнеры не трогались. Свободное место на SSD berry: 23 → 20 ГБ.
 - Владелец прошел onboarding (проверено через `/api/onboarding`).
-- Добавлен docs/stages/S02.md; обновлены inventory (N01, V03) и PROGRESS.
+- Добавлен docs/stages/S02.md; обновлены inventory (berry, V03) и PROGRESS.
 
 ## S01 §6 (подписки, установка) — 2026-12-05
 - Владелец установил на ПК Claude Code, Codex CLI и Antigravity CLI и вошел в подписки. Обновлены inventory (C01–C03) и PROGRESS. Агентом не проверялось: доступа к ПК в этот момент не было.
@@ -71,7 +74,7 @@
 - Добавлен docs/subscriptions.md: условия, лимиты, headless-вход и установка на Windows для Claude Code, Codex CLI, Antigravity CLI (Gemini CLI для AI Pro отключен 2026-06-18). Предложен ADR-013; обновлены inventory (C01–C03), architecture (§3–4), PROGRESS (Q03). На устройствах ничего не менялось.
 
 ## S01 (диагностика) — 2026-12-05
-- docs/inventory.md заполнен проверенными данными ПК, N01, N02; TROUBLESHOOTING: TS-001 (решена), TS-002, TS-003; ADR-002: владелец выбрал хост HA — N01; docs/architecture.md уточнен; PROGRESS обновлен.
+- docs/inventory.md заполнен проверенными данными ПК, berry, N02; TROUBLESHOOTING: TS-001 (решена), TS-002, TS-003; ADR-002: владелец выбрал хост HA — berry; docs/architecture.md уточнен; PROGRESS обновлен.
 - На ПК для доступа к Pi владелец включил службу ssh-agent (Manual) и добавил ключ (TS-001). На Pi ничего не менялось.
 
 ## v0.2 — 2026-12-05

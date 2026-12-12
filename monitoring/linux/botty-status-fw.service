@@ -1,4 +1,4 @@
-# Входящий TCP 8300 только с адресов из /etc/botty-status/fw.nft (N01). Остальные порты не трогает.
+# Входящий TCP 8300 только с адресов из /etc/botty-status/fw.nft (berry). Остальные порты не трогает.
 [Unit]
 Description=Botty Home status agent firewall (TCP 8300 only)
 Before=botty-status.service network-pre.target

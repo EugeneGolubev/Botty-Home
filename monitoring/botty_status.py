@@ -228,7 +228,7 @@ def _check_systemd(c):
 
 
 def _docker_states(cfg):
-    """Состояния контейнеров. На N01 агент не в группе docker: файл пишет root-таймер (botty-status-docker)."""
+    """Состояния контейнеров. На berry агент не в группе docker: файл пишет root-таймер (botty-status-docker)."""
     f = cfg.get("docker_state_file")
     lines = []
     if f and os.path.exists(f):
