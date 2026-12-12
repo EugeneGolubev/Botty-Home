@@ -1,0 +1,34 @@
+# Botty Home S16: дайджест новостей. Копируется в config/botty/packages/botty_news.yaml.
+# Обработчик config/botty/news/botty_news.py запускается командой сенсора каждые 10 минут
+# (и кнопкой «Обновить»): разбирает inbox/, архивирует старое, печатает дайджест JSON.
+command_line:
+  - sensor:
+      name: "botty_news"
+      unique_id: botty_news
+      icon: mdi:newspaper-variant-multiple
+      command: "python3 /config/botty/news/botty_news.py --root /config/botty/news"
+      command_timeout: 60
+      scan_interval: 600
+      unit_of_measurement: "новостей"
+      value_template: "{{ value_json.total }}"
+      json_attributes:
+        - updated
+        - counts
+        - inbox_waiting
+        - rejected
+        - rejected_count
+        - ours
+        - security
+        - ai
+        - tech
+        - other
+
+script:
+  botty_news_refresh:
+    alias: "Обновить новости"
+    icon: mdi:refresh
+    mode: single
+    sequence:
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.botty_news
