@@ -1,5 +1,9 @@
 # История изменений
 
+## S16 (дайджест новостей) — 2026-12-12
+- Репозиторий: `ha/news/` — обработчик `botty_news.py` + 16 тестов, пакет HA, дашборд «Новости», `configuration.news.yaml`, инструкция для агентов `AGENTS-NEWS.md`; S16, ADR-019, roadmap, inventory V13.
+- N01: `config/botty/news/` (root, кроме `inbox/` и `rejected/`), пакет и дашборд в `config/botty/`, `lovelace` + `recorder` в `configuration.yaml`, шара `[botty-news]` в `smb.conf`, HA перезапущен. Бэкапы `~/botty-backups/*.20261212-120[56]-pre-news`.
+
 ## S15 (перезагрузка роутера) — 2026-12-09
 - N01 (HA): свой ZHA quirk `config/custom_zha_quirks/sonoff_s60_inching.py` (inching для SONOFF S60ZBTPF), `zha: custom_quirks_path` в `configuration.yaml`; пакет `router_reboot.yaml` (скрипт `botty_router_reboot`); секция «Роутер и розетки S60» на дашборде «Состояние». Бэкапы в `~/botty-backups`. Авто-включение проверено владельцем на S60 #1.
 
