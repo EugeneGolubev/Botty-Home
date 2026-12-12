@@ -22,6 +22,20 @@ command_line:
         - ai
         - tech
         - other
+  # Вкладка «Архив»: заголовки из archive/ за 90 дней по неделям (файл пишет тот же обработчик).
+  - sensor:
+      name: "botty_news_archive"
+      unique_id: botty_news_archive
+      icon: mdi:archive-outline
+      command: "cat /config/botty/news/archive_view.json"
+      scan_interval: 600
+      unit_of_measurement: "новостей"
+      value_template: "{{ value_json.total }}"
+      json_attributes:
+        - updated
+        - days
+        - shown
+        - weeks
 
 script:
   botty_news_refresh:
@@ -32,3 +46,6 @@ script:
       - action: homeassistant.update_entity
         target:
           entity_id: sensor.botty_news
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.botty_news_archive

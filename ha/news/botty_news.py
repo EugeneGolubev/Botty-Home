@@ -7,7 +7,8 @@
   2) склеивает дубликаты по нормализованному url;
   3) хранит свежие новости в state/active.json, старые (keep-days) переносит в archive/ГГГГ-ММ.jsonl;
   4) исходные файлы переносит в processed/ГГГГ-ММ-ДД/, через raw-days удаляет (и rejected/ тоже);
-  5) пишет digest.json и печатает его в stdout (для command_line сенсора HA).
+  5) пишет digest.json и печатает его в stdout (для command_line сенсора HA);
+  6) пишет archive_view.json — заголовки архива за 90 дней по неделям (вкладка «Архив»).
 
 Только стандартная библиотека Python 3.11+, работает внутри контейнера HA.
 Запуск: python3 botty_news.py --root /config/botty/news [--keep-days 14] [--raw-days 30]
@@ -430,6 +431,51 @@ def _compact(it: dict) -> dict:
     return d
 
 
+CAT_ICON = {"security": "🛡️", "ai": "🤖", "tech": "💻", "other": "📰"}
+
+
+def archive_view(root: Path, now: dt.datetime, days: int = 90, limit: int = 300) -> dict:
+    """Заголовки из archive/ за `days` дней по неделям (новые сверху) для вкладки «Архив»."""
+    since = now - dt.timedelta(days=days)
+    months = set()
+    m = dt.date(since.year, since.month, 1)
+    while m <= now.date():
+        months.add(m.strftime("%Y-%m"))
+        m = (m.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+    items = []
+    for month in sorted(months):
+        path = root / "archive" / f"{month}.jsonl"
+        if not path.exists():
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                it = json.loads(line)
+                if _parse_iso(it["found_at"]) >= since:
+                    items.append(it)
+            except (ValueError, KeyError):
+                continue
+    items.sort(key=lambda it: it["found_at"], reverse=True)
+    total = len(items)
+    weeks: list[dict] = []
+    for it in items[:limit]:
+        day = _parse_iso(it["found_at"]).date()
+        start = day - dt.timedelta(days=day.weekday())
+        label = f"{start:%d.%m}–{start + dt.timedelta(days=6):%d.%m.%Y}"
+        if not weeks or weeks[-1]["w"] != label:
+            weeks.append({"w": label, "items": []})
+        weeks[-1]["items"].append({
+            "t": _clip(it["title"], 110),
+            "u": it["url"],
+            "i": CAT_ICON.get(it.get("category"), "📰"),
+            "d": f"{dt.date.fromisoformat(it.get('published') or str(day)):%d.%m}",
+            **({"s": it["severity"]} if it.get("severity") else {}),
+        })
+    for w in weeks:
+        w["n"] = len(w["items"])
+    return {"updated": _iso(now), "days": days, "total": total,
+            "shown": min(total, limit), "weeks": weeks}
+
+
 @contextlib.contextmanager
 def locked(root: Path):
     root.mkdir(parents=True, exist_ok=True)
@@ -439,7 +485,7 @@ def locked(root: Path):
 
 
 def run(root: Path, keep_days=14, raw_days=30, seen_days=90, per_section=30,
-        now: dt.datetime | None = None) -> dict:
+        now: dt.datetime | None = None, archive_days=90, archive_limit=300) -> dict:
     now = now or _now()
     with locked(root):
         store = Store(root, keep_days, raw_days, seen_days)
@@ -449,6 +495,7 @@ def run(root: Path, keep_days=14, raw_days=30, seen_days=90, per_section=30,
         store.save()
         digest = store.digest(now, per_section)
         _write_json(root / "digest.json", digest)
+        _write_json(root / "archive_view.json", archive_view(root, now, archive_days, archive_limit))
     return digest
 
 
@@ -459,9 +506,12 @@ def main(argv=None) -> int:
     ap.add_argument("--raw-days", type=int, default=30, help="сколько дней хранить исходные файлы")
     ap.add_argument("--seen-days", type=int, default=90, help="сколько помнить url из архива")
     ap.add_argument("--per-section", type=int, default=30, help="новостей на раздел в HA")
+    ap.add_argument("--archive-days", type=int, default=90, help="за сколько дней заголовки во вкладке «Архив»")
+    ap.add_argument("--archive-limit", type=int, default=300, help="максимум заголовков во вкладке «Архив»")
     ap.add_argument("--quiet", action="store_true", help="не печатать дайджест")
     a = ap.parse_args(argv)
-    digest = run(a.root, a.keep_days, a.raw_days, a.seen_days, a.per_section)
+    digest = run(a.root, a.keep_days, a.raw_days, a.seen_days, a.per_section,
+                 archive_days=a.archive_days, archive_limit=a.archive_limit)
     if not a.quiet:
         json.dump(digest, sys.stdout, ensure_ascii=False, separators=(",", ":"))
         sys.stdout.write("\n")

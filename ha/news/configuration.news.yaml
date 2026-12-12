@@ -16,4 +16,5 @@ recorder:
   exclude:
     entities:
       - sensor.botty_news
+      - sensor.botty_news_archive
 # --- /Botty Home S16 ---

@@ -158,6 +158,32 @@ class PipelineTests(Base):
         self.assertEqual(d["total"], 1)
         self.assertEqual(d["ai"][0]["summary"], "Модель открыли.")
 
+    def test_archive_view_groups_by_week(self):
+        for k, day in enumerate((2, 3, 9)):  # 02.11 (пн) и 03.11 — одна неделя, 09.11 — другая
+            text = AI.replace("/model", f"/m{k}").replace("Вышла новая модель", f"Модель {k}")
+            at = dt.datetime(2026, 11, day, 12, tzinfo=dt.timezone.utc)
+            self.put(f"{k}.md", text, age=(NOW - at).total_seconds() + 60)
+            self.run_at(now=at)
+        # старая новость за пределами 90 дней
+        at = dt.datetime(2026, 8, 1, 12, tzinfo=dt.timezone.utc)
+        self.put("old.md", AI.replace("/model", "/old"), age=(NOW - at).total_seconds() + 60)
+        self.run_at(now=at)
+        self.run_at(now=dt.datetime(2026, 12, 20, 12, tzinfo=dt.timezone.utc))
+        v = json.loads((self.root / "archive_view.json").read_text(encoding="utf-8"))
+        self.assertEqual(v["total"], 3)
+        self.assertEqual([w["w"] for w in v["weeks"]], ["09.11–15.11.2026", "02.11–08.11.2026"])
+        self.assertEqual([w["n"] for w in v["weeks"]], [1, 2])
+        self.assertEqual(v["weeks"][0]["items"][0]["t"], "Модель 2")
+        self.assertEqual(v["weeks"][0]["items"][0]["i"], "🤖")
+
+    def test_archive_view_limit(self):
+        for k in range(5):
+            self.put(f"{k}.md", AI.replace("/model", f"/m{k}"))
+        self.run_at()
+        bn.run(self.root, now=NOW + dt.timedelta(days=15), archive_limit=2)
+        v = json.loads((self.root / "archive_view.json").read_text(encoding="utf-8"))
+        self.assertEqual((v["total"], v["shown"]), (5, 2))
+
     def test_cleanup_raw(self):
         self.put("a.md", AI)
         self.run_at()
