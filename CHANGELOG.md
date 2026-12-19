@@ -1,5 +1,9 @@
 # История изменений
 
+## S18 (афиша событий, установка) — 2026-12-19
+- berry: `config/botty/events/`, `config/www/botty-events/`, пакет и дашборд «Афиша», `lovelace`/`recorder` в `configuration.yaml`, шара `[botty-events]` в `smb.conf`; HA перезапущен. Бэкапы `~/botty-backups/*.20261219-1501-pre-events`.
+- N02: smbclient, `/opt/botty-events/`, `/etc/botty-events/events.env`, `botty-events@.service`, таймеры `botty-events-weekly`, `botty-events-lodz`.
+
 ## S18 (афиша событий, код) — 2026-12-19
 - `ha/events/`: формат для агентов, сборщик для N02 (systemd-таймеры, установщик), обработчик для HA, страница афиши, пакет и дашборд; тесты. Документы: S18, ADR-021, roadmap, PROGRESS. На устройствах пока ничего не менялось.
 
