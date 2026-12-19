@@ -145,12 +145,12 @@ views:
           {%- set a = states.sensor.botty_news_archive.attributes if states.sensor.botty_news_archive else {} %}
           {%- set total = states('sensor.botty_news_archive') | int(0) %}
           ## Архив за {{ a.get('days', 90) }} дней: {{ total }}
-          <small>Новости старше 14 дней. 🛡️ уязвимости · 🤖 AI · 💻 технологии · 📰 прочее.{{ (' Показаны последние ' ~ a.shown ~ '; полный архив — папка archive/ в шаре botty-news.') if a.get('shown', 0) < total }}</small>
+          <small>Новости старше {{ a.get('keep_days', 5) }} дн. 🛡️ уязвимости · 🤖 AI · 💻 технологии · 📰 прочее.{{ (' Показаны последние ' ~ a.shown ~ '; полный архив — папка archive/ в шаре botty-news.') if a.get('shown', 0) < total }}</small>
           {% for w in a.get('weeks', []) %}
           ### {{ w.w }} · {{ w.n }}
           {%- for i in w['items'] %}
           {{ i.i }}{{ sev.get(i.get('s'), '') }} [{{ i.t | replace('[', '(') | replace(']', ')') }}]({{ i.u }}) <small>{{ i.d }}</small>
           {%- endfor %}
           {% else %}
-          _Архив пока пуст: новости попадают сюда через 14 дней._
+          _Архив пока пуст: новости попадают сюда через {{ a.get('keep_days', 5) }} дн._
           {% endfor %}

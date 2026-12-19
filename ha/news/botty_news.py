@@ -407,6 +407,7 @@ class Store:
         return {
             "format": FORMAT_VERSION,
             "updated": _iso(now),
+            "keep_days": self.keep_days,
             "total": len(self.active),
             "counts": {s: len(sections[s]) for s in SECTIONS},
             "inbox_waiting": sum(1 for p in (self.root / "inbox").glob("*.md")),
@@ -434,7 +435,8 @@ def _compact(it: dict) -> dict:
 CAT_ICON = {"security": "🛡️", "ai": "🤖", "tech": "💻", "other": "📰"}
 
 
-def archive_view(root: Path, now: dt.datetime, days: int = 90, limit: int = 300) -> dict:
+def archive_view(root: Path, now: dt.datetime, days: int = 90, limit: int = 300,
+                 keep_days: int = 14) -> dict:
     """Заголовки из archive/ за `days` дней по неделям (новые сверху) для вкладки «Архив»."""
     since = now - dt.timedelta(days=days)
     months = set()
@@ -472,7 +474,7 @@ def archive_view(root: Path, now: dt.datetime, days: int = 90, limit: int = 300)
         })
     for w in weeks:
         w["n"] = len(w["items"])
-    return {"updated": _iso(now), "days": days, "total": total,
+    return {"updated": _iso(now), "days": days, "keep_days": keep_days, "total": total,
             "shown": min(total, limit), "weeks": weeks}
 
 
@@ -495,7 +497,7 @@ def run(root: Path, keep_days=14, raw_days=30, seen_days=90, per_section=30,
         store.save()
         digest = store.digest(now, per_section)
         _write_json(root / "digest.json", digest)
-        _write_json(root / "archive_view.json", archive_view(root, now, archive_days, archive_limit))
+        _write_json(root / "archive_view.json", archive_view(root, now, archive_days, archive_limit, keep_days))
     return digest
 
 

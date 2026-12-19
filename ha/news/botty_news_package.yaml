@@ -1,18 +1,20 @@
 # Botty Home S16: дайджест новостей. Копируется в config/botty/packages/botty_news.yaml.
 # Обработчик config/botty/news/botty_news.py запускается командой сенсора каждые 10 минут
 # (и кнопкой «Обновить»): разбирает inbox/, архивирует старое, печатает дайджест JSON.
+# Срок на дашборде до архива — --keep-days (решение владельца 2026-12-19: 5 дней).
 command_line:
   - sensor:
       name: "botty_news"
       unique_id: botty_news
       icon: mdi:newspaper-variant-multiple
-      command: "python3 /config/botty/news/botty_news.py --root /config/botty/news"
+      command: "python3 /config/botty/news/botty_news.py --root /config/botty/news --keep-days 5"
       command_timeout: 60
       scan_interval: 600
       unit_of_measurement: "новостей"
       value_template: "{{ value_json.total }}"
       json_attributes:
         - updated
+        - keep_days
         - counts
         - inbox_waiting
         - rejected
@@ -34,6 +36,7 @@ command_line:
       json_attributes:
         - updated
         - days
+        - keep_days
         - shown
         - weeks
 
