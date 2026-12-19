@@ -1,5 +1,9 @@
 # История изменений
 
+## S17 (удаленный запуск компонентов ПК) — 2026-12-19
+- ПК: botty-status 1.1 с действиями из `status.json`, `actions\ollama-stop.ps1`; «Выгрузить всё» (stack-power AllOff) больше не останавливает Botty Status.
+- N01 (HA): пакет `pc_control.yaml` (WoL + действия ПК), секция «Управление ПК» на дашборде «Состояние», проверки Claude и пульта; `secrets.yaml` 600. Бэкапы `~/botty-backups/20261219-s17/`. Подробно — [S17 §8](docs/stages/S17.md).
+
 ## S15 (перезагрузка роутера) — 2026-12-09
 - N01 (HA): свой ZHA quirk `config/custom_zha_quirks/sonoff_s60_inching.py` (inching для SONOFF S60ZBTPF), `zha: custom_quirks_path` в `configuration.yaml`; пакет `router_reboot.yaml` (скрипт `botty_router_reboot`); секция «Роутер и розетки S60» на дашборде «Состояние». Бэкапы в `~/botty-backups`. Авто-включение проверено владельцем на S60 #1.
 
