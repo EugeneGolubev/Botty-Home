@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Botty Home S17: сборщик афиши на N02 (пользователь botty, systemd-таймер).
+"""Botty Home S18: сборщик афиши на N02 (пользователь botty, systemd-таймер).
 
 Для каждого задания из runs.json:
   1. запускает `claude -p` (подписка Claude, ADR-010/013) только с инструментами WebSearch и WebFetch;

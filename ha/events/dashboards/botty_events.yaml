@@ -1,4 +1,4 @@
-# Botty Home S17: дашборд «Афиша» (/botty-events). Копируется в config/botty/dashboards/botty_events.yaml.
+# Botty Home S18: дашборд «Афиша» (/botty-events). Копируется в config/botty/dashboards/botty_events.yaml.
 # Вкладка «Афиша» — страница /local/botty-events/index.html (карточки, картинки, фильтры) на весь экран.
 # Вкладка «Сбор» — служебная: когда обновлялось, кто прислал, ошибки.
 title: Афиша

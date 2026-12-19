@@ -1,4 +1,4 @@
-# Botty Home S17: афиша событий. Копируется в config/botty/packages/botty_events.yaml.
+# Botty Home S18: афиша событий. Копируется в config/botty/packages/botty_events.yaml.
 # Обработчик config/botty/events/botty_events.py раз в 10 минут разбирает inbox/,
 # убирает прошедшее и пишет config/www/botty-events/events.json для страницы афиши.
 command_line:

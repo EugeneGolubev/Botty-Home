@@ -1,4 +1,4 @@
-# Botty Home S17: сборщик афиши на N02. %i = задание или группа из runs.json (all, weekly, lodz).
+# Botty Home S18: сборщик афиши на N02. %i = задание или группа из runs.json (all, weekly, lodz).
 # Устанавливается install-collector.sh; запускается таймерами botty-events-*.timer.
 [Unit]
 Description=Botty Home events collector (%i)
