@@ -404,7 +404,7 @@ def run(root: str, www: str, now: dt.datetime, raw_days: int = 30, max_events: i
     last_added = state.get("last_added")
     stale = (not last_added) or last_added < (now - dt.timedelta(days=STALE_DAYS)).isoformat()
     meta = {"updated": now_iso, "last_added": last_added, "total": len(keep), "counts": counts,
-            "agents": agents, "stale": stale}
+            "agents": agents, "stale": stale, "sites": load_sites(root)}
     hidden_public = [{k: h.get(k) for k in ("id", "title", "start", "end", "city", "url", "hidden_at")}
                      for h in sorted(hidden, key=lambda h: h.get("hidden_at", ""), reverse=True)]
     write_json_atomic(os.path.join(www, "events.json"),
@@ -470,6 +470,38 @@ def set_hidden(root: str, www: str, now: dt.datetime, event_id: str, hide: bool)
     return out
 
 
+SITE_RE = re.compile(r"^https?://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(/[^\s\"'<>`]*)?$")
+SCOPES = ("all", "lodz", "weekly")
+MAX_SITES = 60
+
+
+def sites_path(root: str) -> str:
+    # в корне шары: сборщик на N02 читает его гостем (писать туда по шаре нельзя, только через HA)
+    return os.path.join(root, "sites.json")
+
+
+def load_sites(root: str) -> list[dict]:
+    items = load_json(sites_path(root), {}).get("sites")
+    return items if isinstance(items, list) else []
+
+
+def set_site(root: str, www: str, now: dt.datetime, url: str, scope: str, add: bool) -> dict:
+    """Добавить или убрать сайт, который сборщик обязательно просматривает."""
+    url = (url or "").strip()
+    if len(url) > 300 or not SITE_RE.match(url):
+        raise ValueError("адрес сайта: http(s)://домен/путь, без пробелов и кавычек")
+    scope = scope if scope in SCOPES else "all"
+    sites = [x for x in load_sites(root) if norm_url(x.get("url", "")) != norm_url(url)]
+    if add:
+        if len(sites) >= MAX_SITES:
+            raise ValueError(f"не больше {MAX_SITES} сайтов")
+        sites.append({"url": url, "scope": scope, "added_at": now.replace(microsecond=0).isoformat()})
+    write_json_atomic(sites_path(root), {"sites": sites})
+    out = run(root, www, now)
+    out["note"] = ("добавлен: " if add else "убран: ") + url
+    return out
+
+
 class Lock:
     """Один проход за раз: сенсор HA и кнопка «скрыть» могут сработать одновременно."""
     def __init__(self, root: str):
@@ -499,6 +531,9 @@ def main(argv=None) -> int:
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--hide", metavar="ID", help="скрыть событие (id из events.json)")
     g.add_argument("--unhide", metavar="ID", help="вернуть скрытое событие")
+    g.add_argument("--add-site", metavar="URL", help="добавить сайт для сборщика")
+    g.add_argument("--remove-site", metavar="URL", help="убрать сайт")
+    ap.add_argument("--scope", default="all", help="для --add-site: all, lodz (задания Лодзи), weekly (выставки и концерты)")
     a = ap.parse_args(argv)
     now = dt.datetime.fromisoformat(a.now) if a.now else dt.datetime.now()
     rc = 0
@@ -506,11 +541,13 @@ def main(argv=None) -> int:
         with Lock(a.root):
             if a.hide or a.unhide:
                 out = set_hidden(a.root, a.www, now, a.hide or a.unhide, bool(a.hide))
+            elif a.add_site or a.remove_site:
+                out = set_site(a.root, a.www, now, a.add_site or a.remove_site, a.scope, bool(a.add_site))
             else:
                 out = run(a.root, a.www, now, a.raw_days, a.max_events)
     except Exception as e:  # сенсор должен получить JSON даже при сбое
         out = {"total": 0, "error": f"{type(e).__name__}: {e}"[:300], "updated": now.isoformat()}
-        rc = 1 if (a.hide or a.unhide) else 0
+        rc = 1 if (a.hide or a.unhide or a.add_site or a.remove_site) else 0
     print(json.dumps(out, ensure_ascii=False))
     return rc
 

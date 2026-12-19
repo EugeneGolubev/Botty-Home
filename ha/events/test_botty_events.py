@@ -227,5 +227,21 @@ class HideTests(Base):
         self.assertIn("error", json.loads(buf.getvalue()))
 
 
+class SitesTests(Base):
+    def test_add_remove_and_validation(self):
+        out = be.set_site(self.root, self.www, NOW, "https://expo-lodz.pl/kalendarz", "lodz", True)
+        self.assertIn("добавлен", out["note"])
+        be.set_site(self.root, self.www, NOW, "https://www.expo-lodz.pl/kalendarz/", "all", True)  # тот же адрес
+        sites = self.public()["meta"]["sites"]
+        self.assertEqual(len(sites), 1)
+        self.assertEqual(sites[0]["scope"], "all")
+        with self.assertRaises(ValueError):
+            be.set_site(self.root, self.www, NOW, "https://x.pl/a b", "all", True)
+        with self.assertRaises(ValueError):
+            be.set_site(self.root, self.www, NOW, "javascript:alert(1)", "all", True)
+        be.set_site(self.root, self.www, NOW, "https://expo-lodz.pl/kalendarz", "all", False)
+        self.assertEqual(self.public()["meta"]["sites"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

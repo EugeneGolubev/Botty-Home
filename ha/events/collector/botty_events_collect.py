@@ -76,7 +76,30 @@ def read_token(path: str) -> str:
     return t.split("=", 1)[1].strip() if t.startswith("CLAUDE_CODE_OAUTH_TOKEN=") else t
 
 
-def build_prompt(agents_md: str, run: dict, today: dt.date) -> str:
+def fetch_sites(cfg: dict) -> list:
+    """Сайты владельца (раздел «Мои сайты» на странице): sites.json в корне шары N01. Нет связи — прошлая копия."""
+    local = os.path.join(cfg["WORKDIR"], "sites.json")
+    os.makedirs(cfg["WORKDIR"], exist_ok=True)
+    try:
+        subprocess.run(["smbclient", cfg["SMB_SHARE"], "-N", "-c", f'get sites.json "{local}.new"'],
+                       capture_output=True, text=True, timeout=60)
+        if os.path.exists(local + ".new"):
+            os.replace(local + ".new", local)
+    except (OSError, subprocess.SubprocessError) as e:
+        log.warning("sites.json не получен: %s", e)
+    try:
+        with open(local, encoding="utf-8") as f:
+            items = json.load(f).get("sites") or []
+    except (OSError, ValueError):
+        return []
+    return [x for x in items if isinstance(x, dict) and re.match(r"^https?://\S+$", str(x.get("url", "")))]
+
+
+def sites_for(sites: list, run: dict) -> list:
+    return [x["url"] for x in sites if x.get("scope", "all") in ("all", run.get("group"), run.get("id"))]
+
+
+def build_prompt(agents_md: str, run: dict, today: dt.date, sites: list | None = None) -> str:
     horizon = today + dt.timedelta(days=int(run.get("days", 60)))
     target = int(run.get("max", 40))
     return (
@@ -84,7 +107,9 @@ def build_prompt(agents_md: str, run: dict, today: dt.date) -> str:
         f"Сегодня {today.isoformat()} ({['пн','вт','ср','чт','пт','сб','вс'][today.weekday()]}). "
         f"Период: с {today.isoformat()} по {horizon.isoformat()}.\n"
         f"{run['task']}\n\n"
-        f"Как работать: сделай не меньше {max(8, target // 3)} разных поисковых запросов WebSearch "
+        + (("Сайты владельца — открой каждый (WebFetch) и возьми с них все подходящие события на период, "
+            "это обязательно:\n" + "\n".join(f"- {u}" for u in sites) + "\n\n") if sites else "")
+        + f"Как работать: сделай не меньше {max(8, target // 3)} разных поисковых запросов WebSearch "
         f"(по площадкам, темам, городам и месяцам, на польском, английском и немецком), открывай через WebFetch "
         f"страницы-списки (календари площадок, афиши, разделы ярмарок) и бери из них конкретные события. "
         f"Цель — {target} событий; если нашел меньше {target // 2}, продолжай искать в других источниках. "
@@ -329,6 +354,9 @@ def main(argv=None) -> int:
     if not selected:
         log.error("нет заданий для %s; есть: %s", wanted, [r["id"] for r in runs])
         return 2
+    sites = [] if a.from_file else fetch_sites(cfg)
+    if sites:
+        log.info("сайты владельца: %d", len(sites))
     if not a.dry_run:
         flush_outbox(cfg)
     rc = 0
@@ -336,7 +364,7 @@ def main(argv=None) -> int:
         now = dt.datetime.now()
         try:
             text = open(a.from_file, encoding="utf-8").read() if a.from_file else \
-                call_claude(cfg, build_prompt(agents_md, run, now.date()))
+                call_claude(cfg, build_prompt(agents_md, run, now.date(), sites_for(sites, run)))
             agent, events = extract_events(text)
             events, dropped = enrich(events, not a.no_check)
             path = write_outbox(cfg, agent, events, run["id"], now)

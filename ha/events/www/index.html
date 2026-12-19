@@ -101,6 +101,15 @@ footer{color:var(--muted);font-size:12px;margin-top:28px;text-align:center}
   <div class="summary" id="summary"></div>
   <main id="list"></main>
   <details class="hidden-box" id="hiddenBox" hidden><summary id="hiddenSum"></summary><ul id="hiddenList"></ul></details>
+  <details class="hidden-box" id="sitesBox"><summary id="sitesSum">Мои сайты для сборщика</summary>
+    <p>Сборщик обязательно откроет эти страницы при следующем заходе и возьмет с них события. Лучше давать страницу-афишу или календарь площадки, а не главную.</p>
+    <ul id="sitesList"></ul>
+    <form id="siteForm" class="row">
+      <input class="search" id="siteUrl" type="url" placeholder="https://… страница с афишей" required>
+      <select class="chip" id="siteScope"><option value="all">все задания</option><option value="lodz">Лодзь</option><option value="weekly">выставки и концерты</option></select>
+      <button class="chip" type="submit">Добавить</button>
+    </form>
+  </details>
   <footer id="foot"></footer>
 </div>
 <script>
@@ -274,21 +283,21 @@ function render(){
   $("list").innerHTML = list.length ? keys.map(k => { const [l, evs] = groups.get(k);
       return `<h2>${esc(l)} <span class="n">${evs.length}</span></h2><div class="grid">${evs.map(card).join("")}</div>`; }).join("")
     : `<div class="empty">${DATA.events.length ? "Ничего не нашлось — попробуйте ослабить фильтры." : "Афиша пока пустая: первый сбор запускается по понедельникам и четвергам утром."}</div>`;
-  renderHidden();
+  renderHidden(); renderSites();
   $("n-lodz").textContent = DATA.events.filter(e => e.area === "lodz").length || "";
   $("n-all").textContent = DATA.events.length || "";
 }
 
 /* Скрыть навсегда: script.botty_events_hide в HA (через объект hass родительской страницы HA,
    иначе REST API с токеном входа HA из localStorage). Скрытое хранится на сервере, сборщик его больше не покажет. */
-async function callHide(id, op){
-  const data = {event_id: id, op};
+async function callHide(id, op){ return callScript("botty_events_hide", {event_id: id, op}); }
+async function callScript(script, data){
   let hass = null;
   try { const ha = window.parent !== window && window.parent.document.querySelector("home-assistant"); hass = ha && ha.hass; } catch (e) {}
-  if (hass && hass.callService) return hass.callService("script", "botty_events_hide", data);
+  if (hass && hass.callService) return hass.callService("script", script, data);
   let t = null; try { t = JSON.parse(localStorage.getItem("hassTokens") || "null"); } catch (e) {}
   if (!t || !t.access_token) throw new Error("откройте афишу из Home Assistant");
-  const post = tok => fetch("/api/services/script/botty_events_hide", {method: "POST",
+  const post = tok => fetch("/api/services/script/" + script, {method: "POST",
     headers: {"Authorization": "Bearer " + tok, "Content-Type": "application/json"}, body: JSON.stringify(data)});
   let r = await post(t.access_token);
   if (r.status === 401 && t.refresh_token){
@@ -328,6 +337,31 @@ function renderHidden(){
   $("hiddenList").innerHTML = h.map(x => `<li>${esc(x.title)} · ${esc(x.city || "")} · ${esc(x.start || "")}
     <button data-unhide="${esc(x.id)}">Вернуть</button></li>`).join("");
 }
+const SCOPE_L = {all: "все задания", lodz: "Лодзь", weekly: "выставки и концерты"};
+function renderSites(){
+  const list = (DATA.meta && DATA.meta.sites) || [];
+  $("sitesSum").textContent = `Мои сайты для сборщика: ${list.length}`;
+  $("sitesList").innerHTML = list.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url)}</a>
+    · ${esc(SCOPE_L[x.scope] || x.scope)} <button data-site-rm="${esc(x.url)}">Убрать</button></li>`).join("");
+}
+async function setSite(url, op, scope){
+  try {
+    await callScript("botty_events_site", {url, op, scope: scope || "all"});
+    await load();
+    toast(op === "add" ? "Сайт добавлен. Сборщик откроет его в следующий заход." : "Сайт убран.");
+    return true;
+  } catch (err) { toast(`Не получилось: ${esc(err.message || err)}`); return false; }
+}
+$("siteForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const u = $("siteUrl").value.trim();
+  if (!/^https?:\/\/[^\s"'<>`]+\.[^\s"'<>`]+$/.test(u)) { toast("Нужен адрес вида https://сайт/страница"); return; }
+  if (await setSite(u, "add", $("siteScope").value)) $("siteUrl").value = "";
+});
+document.addEventListener("click", ev => {
+  const r = ev.target.closest("[data-site-rm]");
+  if (r) { ev.preventDefault(); setSite(r.dataset.siteRm, "remove"); }
+});
 document.addEventListener("click", ev => {
   const b = ev.target.closest("[data-hide],[data-unhide]");
   if (!b) return;

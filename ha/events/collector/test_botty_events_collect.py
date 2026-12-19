@@ -45,6 +45,16 @@ class Tests(unittest.TestCase):
         c.pick_images(evs, cands)
         self.assertEqual([e.get("image") for e in evs], ["https://arena.pl/a.jpg", "https://arena.pl/b.jpg", None])
 
+    def test_owner_sites_in_prompt(self):
+        sites = [{"url": "https://expo-lodz.pl/kalendarz", "scope": "lodz"}, {"url": "https://x.de/messe", "scope": "all"},
+                 {"url": "https://y.cz/", "scope": "weekly"}]
+        run = {"id": "lodz-scena", "group": "lodz", "task": "T"}
+        urls = c.sites_for(sites, run)
+        self.assertEqual(urls, ["https://expo-lodz.pl/kalendarz", "https://x.de/messe"])
+        p = c.build_prompt("F", run, dt.date(2026, 12, 19), urls)
+        self.assertIn("- https://x.de/messe", p)
+        self.assertNotIn("Сайты владельца", c.build_prompt("F", run, dt.date(2026, 12, 19), []))
+
     def test_redirects(self):
         self.assertTrue(c.moved_away("https://arena.pl/wydarzenia/taize-2", "https://arena.pl/"))
         self.assertTrue(c.moved_away("https://arena.pl/wydarzenia/taize-2", "https://www.arena.pl/wydarzenia/"))
