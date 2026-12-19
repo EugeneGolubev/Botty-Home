@@ -1,5 +1,11 @@
 # История изменений
 
+## ADR-020 (агенты HA: дом и быстрый чат, без ПК) — 2026-12-19
+- Мост: системный промпт с рамками (дом и быстрый чат, отказ на код/дизайн/длинные задачи); Claude `--tools WebSearch` (без WebFetch), Codex `web_search="live"`; вопрос ≤800, история ≤2000, ответ ≤700 символов; лимит 30 запросов в час на провайдера (`BRIDGE_RATE_PER_HOUR`, код `rate`); таймаут 45 с; Claude по умолчанию `haiku`. Тесты: 19 OK.
+- Диспетчер: маршрут `pc` (Ollama на ПК) удален; вопросы не про дом → подписка `DISPATCHER_FALLBACK` (claude). Тесты: 16 OK.
+- N02: мост и диспетчер выкачены 2026-12-19 (бэкапы `.bak-20261219`), проверки S06 §7 пройдены.
+- HA: `rest_command.botty_bridge_ask` timeout 60. Документы: ADR-020, R02/R07, architecture, S05, S06 §7, PROGRESS.
+
 ## S15 (перезагрузка роутера) — 2026-12-09
 - N01 (HA): свой ZHA quirk `config/custom_zha_quirks/sonoff_s60_inching.py` (inching для SONOFF S60ZBTPF), `zha: custom_quirks_path` в `configuration.yaml`; пакет `router_reboot.yaml` (скрипт `botty_router_reboot`); секция «Роутер и розетки S60» на дашборде «Состояние». Бэкапы в `~/botty-backups`. Авто-включение проверено владельцем на S60 #1.
 
