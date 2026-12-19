@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Афиша</title>
+<!-- Botty Home S18: страница афиши. Лежит в config/www/botty-events/index.html, данные — events.json рядом
+     (пишет botty_events.py). Показывается во вкладке дашборда «Афиша» (/botty-events). -->
+<style>
+:root{
+  --bg:#f5f6f8; --card:#ffffff; --text:#1c1e21; --muted:#667085; --line:#e4e7ec;
+  --accent:#0b7a75; --accent-soft:rgba(11,122,117,.12); --chip:#eef0f3; --new:#e8590c;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08); --radius:14px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#111315; --card:#1c1f23; --text:#e8eaed; --muted:#9aa3ae; --line:#2c3137;
+  --accent:#3cc2b8; --accent-soft:rgba(60,194,184,.16); --chip:#262a30; --new:#ff8a3d;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:inherit}
+.wrap{max-width:1400px;margin:0 auto;padding:16px 16px 40px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:12px}
+h1{font-size:24px;margin:0;letter-spacing:-.01em}
+.upd{color:var(--muted);font-size:13px}
+.warn{background:rgba(232,89,12,.12);color:var(--new);border-radius:10px;padding:8px 12px;font-size:13px;margin:0 0 12px}
+.tabs{display:inline-flex;background:var(--chip);border-radius:12px;padding:3px;margin-bottom:12px}
+.tabs button{border:0;background:none;color:var(--muted);font:inherit;font-weight:600;padding:8px 16px;border-radius:9px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--text);box-shadow:var(--shadow)}
+.tabs .n{font-weight:500;color:var(--muted);margin-left:4px;font-size:13px}
+.filters{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px;display:grid;gap:10px;margin-bottom:16px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row .lbl{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;min-width:64px}
+.search{flex:1;min-width:180px;border:1px solid var(--line);background:var(--bg);color:var(--text);
+  border-radius:10px;padding:8px 12px;font:inherit;outline:none}
+.search:focus{border-color:var(--accent)}
+.chip{border:1px solid transparent;background:var(--chip);color:var(--text);font:inherit;font-size:13.5px;
+  padding:5px 11px;border-radius:999px;cursor:pointer;white-space:nowrap;user-select:none}
+.chip[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.chip .c{color:var(--muted);font-size:12px;margin-left:3px}
+.chip[aria-pressed=true] .c{color:inherit}
+.link{background:none;border:0;color:var(--accent);font:inherit;font-size:13px;cursor:pointer;padding:4px 6px}
+.more{display:none}.filters.open .more{display:flex}
+#toggle{margin-left:auto}
+.summary{color:var(--muted);font-size:13px;margin:0 2px 8px}
+h2{font-size:17px;margin:22px 2px 10px;display:flex;align-items:center;gap:8px}
+h2 .n{color:var(--muted);font-weight:500;font-size:13px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.pic{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,var(--g1,#0b7a75),var(--g2,#5fb3a1));display:block}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pic .ph{position:absolute;inset:0;background:inherit}
+.pic .emo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:46px;opacity:.9}
+.date{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.62);color:#fff;border-radius:9px;padding:3px 9px;
+  font-size:13px;font-weight:600;backdrop-filter:blur(4px)}
+.badge{position:absolute;right:10px;top:10px;background:var(--new);color:#fff;border-radius:9px;padding:2px 8px;font-size:11.5px;font-weight:700;letter-spacing:.03em}
+.body{padding:11px 13px 13px;display:flex;flex-direction:column;gap:6px;flex:1}
+.title{font-weight:650;font-size:15.5px;line-height:1.3;text-decoration:none}
+.title:hover{text-decoration:underline}
+.meta{color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:2px 10px}
+.desc{font-size:13.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto;padding-top:4px}
+.tag{font-size:11.5px;background:var(--chip);color:var(--muted);border-radius:6px;padding:2px 7px}
+.picw{position:relative}
+.hide{position:absolute;right:8px;bottom:8px;width:30px;height:30px;border:0;border-radius:50%;cursor:pointer;
+  background:rgba(0,0,0,.55);color:#fff;font-size:15px;line-height:30px;padding:0;opacity:.75}
+.hide:hover{opacity:1;background:rgba(0,0,0,.8)}
+.card.gone{opacity:.35;pointer-events:none;transition:opacity .2s}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1c1e21;color:#fff;border-radius:12px;
+  padding:10px 14px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.3);display:flex;gap:12px;align-items:center;z-index:9;max-width:92vw}
+.toast button{background:none;border:0;color:#7fd8d1;font:inherit;font-weight:600;cursor:pointer;padding:0}
+.hidden-box{margin-top:26px;color:var(--muted);font-size:13px}
+.hidden-box summary{cursor:pointer}
+.hidden-box li{margin:6px 0}
+.hidden-box button{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0 4px}
+.empty{text-align:center;color:var(--muted);padding:50px 10px}
+footer{color:var(--muted);font-size:12px;margin-top:28px;text-align:center}
+@media (max-width:560px){.wrap{padding:10px 10px 30px}.row .lbl{width:100%}.grid{grid-template-columns:1fr}
+  .filters:not(.open) .mob{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>🎟️ Афиша</h1><span class="upd" id="upd"></span></header>
+  <div id="warn"></div>
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-tab="lodz">Лодзь скоро<span class="n" id="n-lodz"></span></button>
+    <button role="tab" data-tab="all">Обзор<span class="n" id="n-all"></span></button>
+  </div>
+  <div class="filters" id="filters">
+    <div class="row"><input class="search" id="q" type="search" placeholder="Поиск: название, место, город…" autocomplete="off">
+      <button class="link" id="toggle">Фильтры ▾</button><button class="link" id="reset">Сбросить</button></div>
+    <div class="row" id="f-period"><span class="lbl">Когда</span></div>
+    <div class="row mob" id="f-area"><span class="lbl">Где</span></div>
+    <div class="row mob" id="f-cat"><span class="lbl">Что</span></div>
+    <div class="row mob"><span class="lbl">Ещё</span><span class="row" id="f-flags"></span></div>
+    <div class="row more" id="f-topic"><span class="lbl">Темы</span></div>
+  </div>
+  <div class="summary" id="summary"></div>
+  <main id="list"></main>
+  <details class="hidden-box" id="hiddenBox" hidden><summary id="hiddenSum"></summary><ul id="hiddenList"></ul></details>
+  <details class="hidden-box" id="sitesBox"><summary id="sitesSum">Мои сайты для сборщика</summary>
+    <p>Сборщик обязательно откроет эти страницы при следующем заходе и возьмет с них события. Лучше давать страницу-афишу или календарь площадки, а не главную.</p>
+    <ul id="sitesList"></ul>
+    <form id="siteForm" class="row">
+      <input class="search" id="siteUrl" type="url" placeholder="https://… страница с афишей" required>
+      <select class="chip" id="siteScope"><option value="all">все задания</option><option value="lodz">Лодзь</option><option value="weekly">выставки и концерты</option></select>
+      <button class="chip" type="submit">Добавить</button>
+    </form>
+  </details>
+  <footer id="foot"></footer>
+</div>
+<script>
+"use strict";
+const CATS = {cinema:["🎬","Кино"],concert:["🎵","Концерты"],expo:["🏛️","Выставки"],festival:["🎪","Фестивали"],
+  theatre:["🎭","Театр"],kids:["🧸","Детям"],sport:["🏟️","Спорт"],activity:["🧩","Активности"],other:["✨","Другое"]};
+const TOPICS = {it:"IT",electronics:"Электроника",games:"Видеоигры",boardgames:"Настолки",weapons:"Оружие",knives:"Ножи",
+  outdoor:"Туризм",fishing:"Рыбалка",minerals:"Минералы",diy:"DIY",science:"Наука",auto:"Авто",fantasy:"Фантастика",
+  music:"Музыка",food:"Еда",art:"Искусство",history:"История",hobby:"Хобби"};
+const AREAS = {lodz:"Лодзь",pl:"Польша",abroad:"Соседние страны"};
+const GRAD = {cinema:["#3b2d72","#8a5cf6"],concert:["#7a1f5c","#e0457b"],expo:["#0b5c7a","#3aa0c8"],festival:["#7a4a0b","#f0a030"],
+  theatre:["#5c0b2a","#c8456a"],kids:["#0b7a3c","#7bd389"],sport:["#14407a","#4f8fe0"],activity:["#4a5c0b","#a8c83a"],other:["#3d4652","#8693a3"]};
+const PERIODS = [["weekend","Выходные"],["7","7 дней"],["30","30 дней"],["90","3 месяца"],["180","6 месяцев"],["all","Всё"]];
+const DEFAULTS = {lodz:{period:"30",areas:["lodz"]}, all:{period:"180",areas:[]}};
+const MONTHS = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+const MONTHS_N = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+const MON_S = ["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"];
+const WD = ["вс","пн","вт","ср","чт","пт","сб"];
+
+let DATA = {meta:{},events:[]}, S = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const d0 = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const today = () => { const t = new Date(); t.setHours(0,0,0,0); return t; };
+const flag = cc => cc && cc.length === 2 ? String.fromCodePoint(...[...cc.toUpperCase()].map(c => 127397 + c.charCodeAt(0))) : "";
+
+/* Тема — из Home Assistant, если страница открыта внутри HA (тот же origin). */
+function adoptTheme(){
+  try {
+    const root = window.parent && window.parent !== window ? window.parent.document.documentElement : null;
+    if (!root) return;
+    const cs = window.parent.getComputedStyle(root), set = (v, ...names) => {
+      for (const n of names){ const x = cs.getPropertyValue(n).trim(); if (x){ document.documentElement.style.setProperty(v, x); return; } } };
+    set("--bg","--lovelace-background","--primary-background-color");
+    set("--card","--ha-card-background","--card-background-color");
+    set("--text","--primary-text-color"); set("--muted","--secondary-text-color");
+    set("--line","--divider-color"); set("--accent","--primary-color");
+    const acc = cs.getPropertyValue("--primary-color").trim();
+    if (acc) document.documentElement.style.setProperty("--accent-soft", `color-mix(in srgb, ${acc} 15%, transparent)`);
+    const chip = cs.getPropertyValue("--secondary-background-color").trim();
+    if (chip) document.documentElement.style.setProperty("--chip", chip);
+  } catch (e) { /* другой origin — остаются цвета по prefers-color-scheme */ }
+}
+
+function loadState(){
+  let s = {}; try { s = JSON.parse(localStorage.getItem("botty-events") || "{}"); } catch(e){}
+  s.tab = s.tab === "all" ? "all" : "lodz";
+  s.f = s.f || {};
+  for (const t of ["lodz","all"]) s.f[t] = Object.assign(fresh(t), s.f[t] || {});
+  return s;
+}
+function fresh(t){ return {q:"", period:DEFAULTS[t].period, areas:[...DEFAULTS[t].areas], cats:[], topics:[], kids:false, onlyNew:false}; }
+function save(){ try { localStorage.setItem("botty-events", JSON.stringify(S)); } catch(e){} }
+const F = () => S.f[S.tab];
+
+function range(period){
+  const t = today();
+  if (period === "all") return [t, null];
+  if (period === "weekend"){
+    const wd = t.getDay(); // 0 вс … 6 сб
+    if (wd === 0) return [t, t];
+    const sat = addDays(t, (6 - wd + 7) % 7);
+    return [wd === 6 ? t : sat, addDays(sat, 1)];
+  }
+  return [t, addDays(t, Number(period) - 1)];
+}
+function inRange(e, [from, to]){
+  const s = d0(e.start), en = d0(e.end || e.start);
+  return en >= from && (!to || s <= to);
+}
+
+function filtered(skip){
+  const f = F(), r = range(f.period), q = f.q.trim().toLowerCase();
+  return DATA.events.filter(e =>
+    (skip === "period" || inRange(e, r)) &&
+    (S.tab !== "lodz" || e.area === "lodz") &&
+    (skip === "area" || S.tab === "lodz" || !f.areas.length || f.areas.includes(e.area)) &&
+    (skip === "cat" || !f.cats.length || f.cats.includes(e.category)) &&
+    (skip === "topic" || !f.topics.length || (e.topics || []).some(t => f.topics.includes(t))) &&
+    (!f.kids || e.kids) && (!f.onlyNew || e.new) &&
+    (!q || [e.title, e.venue, e.city, e.summary, e.price].join(" ").toLowerCase().includes(q)));
+}
+
+function chip(label, pressed, onclick, count){
+  const b = document.createElement("button");
+  b.className = "chip"; b.setAttribute("aria-pressed", pressed ? "true" : "false");
+  b.innerHTML = esc(label) + (count != null ? `<span class="c">${count}</span>` : "");
+  b.onclick = () => { onclick(); save(); render(); };
+  return b;
+}
+function fillRow(id, nodes){
+  const row = $(id); [...row.querySelectorAll(".chip")].forEach(n => n.remove());
+  if (id === "f-flags"){ row.replaceChildren(...nodes); return; }
+  nodes.forEach(n => row.appendChild(n));
+}
+const toggle = (arr, v) => { const i = arr.indexOf(v); i < 0 ? arr.push(v) : arr.splice(i, 1); };
+
+function renderFilters(){
+  const f = F();
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === S.tab ? "true" : "false"));
+  if ($("q").value !== f.q) $("q").value = f.q;
+  const base = filtered("period");
+  fillRow("f-period", PERIODS.map(([k, l]) => chip(l, f.period === k, () => { f.period = k; }, base.filter(e => inRange(e, range(k))).length)));
+  $("f-area").style.display = S.tab === "lodz" ? "none" : "";
+  if (S.tab !== "lodz"){
+    const b = filtered("area");
+    fillRow("f-area", Object.entries(AREAS).map(([k, l]) => chip(l, f.areas.includes(k), () => toggle(f.areas, k), b.filter(e => e.area === k).length)));
+  }
+  const bc = filtered("cat");
+  fillRow("f-cat", Object.entries(CATS).map(([k, [emo, l]]) => {
+    const n = bc.filter(e => e.category === k).length;
+    return (n || f.cats.includes(k)) ? chip(`${emo} ${l}`, f.cats.includes(k), () => toggle(f.cats, k), n) : null;
+  }).filter(Boolean));
+  const bt = filtered("topic");
+  const tcount = {}; bt.forEach(e => (e.topics || []).forEach(t => tcount[t] = (tcount[t] || 0) + 1));
+  fillRow("f-topic", Object.entries(TOPICS).filter(([k]) => tcount[k] || f.topics.includes(k))
+    .map(([k, l]) => chip(l, f.topics.includes(k), () => toggle(f.topics, k), tcount[k] || 0)));
+  const active = f.cats.length + f.topics.length + (S.tab === "all" ? f.areas.length : 0) + f.kids + f.onlyNew;
+  $("toggle").textContent = `Фильтры${active ? " (" + active + ")" : ""} ${$("filters").classList.contains("open") ? "▴" : "▾"}`;
+  fillRow("f-flags", [chip("🧒 Подходит детям", f.kids, () => { f.kids = !f.kids; }),
+                      chip("🆕 Новое за неделю", f.onlyNew, () => { f.onlyNew = !f.onlyNew; })]);
+}
+
+function dateLabel(e){
+  const s = d0(e.start), en = e.end ? d0(e.end) : null;
+  if (!en) return `${WD[s.getDay()]} ${s.getDate()} ${MON_S[s.getMonth()]}${e.time ? ", " + e.time : ""}`;
+  if (s.getMonth() === en.getMonth()) return `${s.getDate()}–${en.getDate()} ${MON_S[s.getMonth()]}`;
+  return `${s.getDate()} ${MON_S[s.getMonth()]} – ${en.getDate()} ${MON_S[en.getMonth()]}`;
+}
+function bucket(e){
+  const t = today(), s = d0(e.start);
+  if (s < t) return ["0", "Уже идут"];
+  if (S.tab === "lodz"){
+    const wd = t.getDay(), sunday = addDays(t, (7 - wd) % 7), nextSun = addDays(sunday, 7);
+    if (+s === +t) return ["1", "Сегодня"];
+    if (s <= sunday) return (s.getDay() === 6 || s.getDay() === 0) ? ["3", "Эти выходные"] : ["2", "На этой неделе"];
+    if (s <= nextSun) return ["4", "На следующей неделе"];
+  }
+  return ["5" + e.start.slice(0, 7), `${MONTHS_N[s.getMonth()]} ${s.getFullYear()}`];
+}
+
+function card(e){
+  const [emo] = CATS[e.category] || CATS.other, [g1, g2] = GRAD[e.category] || GRAD.other;
+  const hue = [...(e.id || e.title)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7) % 50 - 25;
+  const where = [e.venue, e.city !== e.venue ? e.city : null].filter(Boolean).join(", ");
+  const tags = [...(e.topics || []).map(t => TOPICS[t]).filter(Boolean)];
+  if (e.kids && e.category !== "kids") tags.push("детям");
+  const img = e.image ? `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(e.image)}" alt="" onerror="this.remove()">` : "";
+  return `<article class="card" data-id="${esc(e.id || "")}">
+    <div class="picw"><a class="pic" href="${esc(e.url)}" target="_blank" rel="noopener" style="--g1:${g1};--g2:${g2}">
+      <span class="ph" style="filter:hue-rotate(${hue}deg)"></span><span class="emo">${emo}</span>${img}
+      <span class="date">${esc(dateLabel(e))}</span>${e.new ? '<span class="badge">НОВОЕ</span>' : ""}
+    </a>${e.id ? `<button class="hide" data-hide="${esc(e.id)}" title="Не интересно — скрыть навсегда" aria-label="Скрыть навсегда">✕</button>` : ""}</div>
+    <div class="body">
+      <a class="title" href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>
+      <div class="meta">${where ? `<span>📍 ${esc(where)} ${flag(e.country)}</span>` : ""}${e.price ? `<span>💳 ${esc(e.price)}</span>` : ""}${e.link_ok === false ? '<span title="Сайт не дал проверить ссылку">⚠︎ ссылка не проверена</span>' : ""}</div>
+      <div class="desc">${esc(e.summary)}</div>
+      ${tags.length ? `<div class="tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
+    </div></article>`;
+}
+
+function render(){
+  renderFilters();
+  const list = filtered().sort((a, b) => (a.start + (a.time || "")).localeCompare(b.start + (b.time || "")));
+  const groups = new Map();
+  for (const e of list){ const [k, l] = bucket(e); if (!groups.has(k)) groups.set(k, [l, []]); groups.get(k)[1].push(e); }
+  const keys = [...groups.keys()].sort();
+  $("summary").textContent = list.length ? `Найдено: ${list.length}` : "";
+  $("list").innerHTML = list.length ? keys.map(k => { const [l, evs] = groups.get(k);
+      return `<h2>${esc(l)} <span class="n">${evs.length}</span></h2><div class="grid">${evs.map(card).join("")}</div>`; }).join("")
+    : `<div class="empty">${DATA.events.length ? "Ничего не нашлось — попробуйте ослабить фильтры." : "Афиша пока пустая: первый сбор запускается по понедельникам и четвергам утром."}</div>`;
+  renderHidden(); renderSites();
+  $("n-lodz").textContent = DATA.events.filter(e => e.area === "lodz").length || "";
+  $("n-all").textContent = DATA.events.length || "";
+}
+
+/* Скрыть навсегда: script.botty_events_hide в HA (через объект hass родительской страницы HA,
+   иначе REST API с токеном входа HA из localStorage). Скрытое хранится на сервере, сборщик его больше не покажет. */
+async function callHide(id, op){ return callScript("botty_events_hide", {event_id: id, op}); }
+async function callScript(script, data){
+  let hass = null;
+  try { const ha = window.parent !== window && window.parent.document.querySelector("home-assistant"); hass = ha && ha.hass; } catch (e) {}
+  if (hass && hass.callService) return hass.callService("script", script, data);
+  let t = null; try { t = JSON.parse(localStorage.getItem("hassTokens") || "null"); } catch (e) {}
+  if (!t || !t.access_token) throw new Error("откройте афишу из Home Assistant");
+  const post = tok => fetch("/api/services/script/" + script, {method: "POST",
+    headers: {"Authorization": "Bearer " + tok, "Content-Type": "application/json"}, body: JSON.stringify(data)});
+  let r = await post(t.access_token);
+  if (r.status === 401 && t.refresh_token){
+    const body = new URLSearchParams({grant_type: "refresh_token", client_id: t.clientId || location.origin + "/", refresh_token: t.refresh_token});
+    const rr = await fetch("/auth/token", {method: "POST", body});
+    if (rr.ok){ const nt = await rr.json(); Object.assign(t, nt, {expires: Date.now() + nt.expires_in * 1000});
+      try { localStorage.setItem("hassTokens", JSON.stringify(t)); } catch (e) {}
+      r = await post(t.access_token); }
+  }
+  if (!r.ok) throw new Error("HA ответил " + r.status);
+}
+let toastT;
+function toast(html, actions){
+  document.querySelectorAll(".toast").forEach(n => n.remove()); clearTimeout(toastT);
+  const d = document.createElement("div"); d.className = "toast"; d.innerHTML = `<span>${html}</span>`;
+  for (const [label, fn] of actions || []){ const b = document.createElement("button"); b.textContent = label; b.onclick = () => { d.remove(); fn(); }; d.appendChild(b); }
+  document.body.appendChild(d); toastT = setTimeout(() => d.remove(), 8000);
+}
+async function setHidden(id, op){
+  const e = DATA.events.find(x => x.id === id) || (DATA.hidden || []).find(x => x.id === id) || {title: id};
+  const node = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+  if (op === "hide" && node) node.classList.add("gone");
+  try {
+    await callHide(id, op);
+    await load();
+    if (op === "hide") toast(`Скрыто: «${esc(e.title)}». Сборщик больше не покажет.`, [["Вернуть", () => setHidden(id, "unhide")]]);
+    else toast(`Возвращено: «${esc(e.title)}»`);
+  } catch (err) {
+    if (node) node.classList.remove("gone");
+    toast(`Не получилось: ${esc(err.message || err)}`);
+  }
+}
+function renderHidden(){
+  const h = DATA.hidden || [];
+  $("hiddenBox").hidden = !h.length;
+  $("hiddenSum").textContent = `Скрытые вами: ${h.length}`;
+  $("hiddenList").innerHTML = h.map(x => `<li>${esc(x.title)} · ${esc(x.city || "")} · ${esc(x.start || "")}
+    <button data-unhide="${esc(x.id)}">Вернуть</button></li>`).join("");
+}
+const SCOPE_L = {all: "все задания", lodz: "Лодзь", weekly: "выставки и концерты"};
+function renderSites(){
+  const list = (DATA.meta && DATA.meta.sites) || [];
+  $("sitesSum").textContent = `Мои сайты для сборщика: ${list.length}`;
+  $("sitesList").innerHTML = list.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url)}</a>
+    · ${esc(SCOPE_L[x.scope] || x.scope)} <button data-site-rm="${esc(x.url)}">Убрать</button></li>`).join("");
+}
+async function setSite(url, op, scope){
+  try {
+    await callScript("botty_events_site", {url, op, scope: scope || "all"});
+    await load();
+    toast(op === "add" ? "Сайт добавлен. Сборщик откроет его в следующий заход." : "Сайт убран.");
+    return true;
+  } catch (err) { toast(`Не получилось: ${esc(err.message || err)}`); return false; }
+}
+$("siteForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const u = $("siteUrl").value.trim();
+  if (!/^https?:\/\/[^\s"'<>`]+\.[^\s"'<>`]+$/.test(u)) { toast("Нужен адрес вида https://сайт/страница"); return; }
+  if (await setSite(u, "add", $("siteScope").value)) $("siteUrl").value = "";
+});
+document.addEventListener("click", ev => {
+  const r = ev.target.closest("[data-site-rm]");
+  if (r) { ev.preventDefault(); setSite(r.dataset.siteRm, "remove"); }
+});
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-hide],[data-unhide]");
+  if (!b) return;
+  ev.preventDefault();
+  b.dataset.hide ? setHidden(b.dataset.hide, "hide") : setHidden(b.dataset.unhide, "unhide");
+});
+
+function fmtTs(s){ if (!s) return "—"; const d = new Date(s); return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
+
+async function load(){
+  try {
+    const r = await fetch("events.json?t=" + Date.now(), {cache: "no-store"});
+    if (!r.ok) throw new Error(r.status);
+    DATA = await r.json();
+  } catch (e) {
+    $("warn").innerHTML = `<p class="warn">Не удалось загрузить events.json (${esc(e.message)}). Обработчик еще не запускался?</p>`;
+  }
+  const m = DATA.meta || {};
+  $("upd").textContent = m.last_added ? `обновлено ${fmtTs(m.last_added)}` : "";
+  if (m.stale && DATA.events.length) $("warn").innerHTML = `<p class="warn">Новых событий не было больше 9 дней — сборщик мог остановиться. Подробности во вкладке «Сбор».</p>`;
+  const agents = Object.keys(m.agents || {});
+  $("foot").textContent = agents.length ? `Источники: ${agents.join(", ")}. Даты проверяйте по ссылке перед поездкой.` : "";
+  render();
+}
+
+S = loadState();
+adoptTheme();
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; save(); render(); });
+let qt; $("q").oninput = ev => { clearTimeout(qt); qt = setTimeout(() => { F().q = ev.target.value; save(); render(); }, 150); };
+$("reset").onclick = () => { S.f[S.tab] = fresh(S.tab); save(); render(); };
+$("toggle").onclick = () => { $("filters").classList.toggle("open"); renderFilters(); };
+load();
+setInterval(load, 30 * 60 * 1000);
+</script>
+</body>
+</html>

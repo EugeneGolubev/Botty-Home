@@ -1,5 +1,12 @@
 # История изменений
 
+## S18 (афиша событий, установка) — 2026-12-19
+- berry: `config/botty/events/`, `config/www/botty-events/`, пакет и дашборд «Афиша», `lovelace`/`recorder` в `configuration.yaml`, шара `[botty-events]` в `smb.conf`; HA перезапущен. Бэкапы `~/botty-backups/*.20261219-1501-pre-events`.
+- N02: smbclient, `/opt/botty-events/`, `/etc/botty-events/events.env`, `botty-events@.service`, таймеры `botty-events-weekly`, `botty-events-lodz`.
+
+## S18 (афиша событий, код) — 2026-12-19
+- `ha/events/`: формат для агентов, сборщик для N02 (systemd-таймеры, установщик), обработчик для HA, страница афиши, пакет и дашборд; тесты. Документы: S18, ADR-021, roadmap, PROGRESS. На устройствах пока ничего не менялось.
+
 ## S15 (перезагрузка роутера) — 2026-12-09
 - N01 (HA): свой ZHA quirk `config/custom_zha_quirks/sonoff_s60_inching.py` (inching для SONOFF S60ZBTPF), `zha: custom_quirks_path` в `configuration.yaml`; пакет `router_reboot.yaml` (скрипт `botty_router_reboot`); секция «Роутер и розетки S60» на дашборде «Состояние». Бэкапы в `~/botty-backups`. Авто-включение проверено владельцем на S60 #1.
 
