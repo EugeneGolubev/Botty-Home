@@ -20,8 +20,8 @@ class Tests(unittest.TestCase):
         self.assertIn("claude-lodz", p)
 
     def test_enrich_drops_dead_and_sets_image(self):
-        res = {"https://a.pl/1": ("ok", ["https://a.pl/img.jpg"]), "https://b.pl/2": ("dead", []),
-               "https://c.pl/3": ("unknown", [])}
+        res = {"https://a.pl/1": ("ok", ["https://a.pl/img.jpg"], "https://a.pl/1"),
+               "https://b.pl/2": ("dead", [], "https://b.pl/2"), "https://c.pl/3": ("unknown", [], "https://c.pl/3")}
         with mock.patch.object(c, "check_link", side_effect=lambda u: res[u]):
             out, dropped = c.enrich([{"url": u} for u in res], True)
         self.assertEqual(dropped, 1)
@@ -45,8 +45,20 @@ class Tests(unittest.TestCase):
         c.pick_images(evs, cands)
         self.assertEqual([e.get("image") for e in evs], ["https://arena.pl/a.jpg", "https://arena.pl/b.jpg", None])
 
+    def test_redirects(self):
+        self.assertTrue(c.moved_away("https://arena.pl/wydarzenia/taize-2", "https://arena.pl/"))
+        self.assertTrue(c.moved_away("https://arena.pl/wydarzenia/taize-2", "https://www.arena.pl/wydarzenia/"))
+        self.assertFalse(c.moved_away("http://arena.pl/e/x/", "https://www.arena.pl/e/x"))
+        self.assertFalse(c.moved_away("https://bit.ly/abc", "https://arena.pl/e/x"))
+        res = {"https://arena.pl/e/day-1": ("ok", ["https://arena.pl/1.jpg"], "https://arena.pl/e/day-1"),
+               "https://arena.pl/e/day-2": ("ok", ["https://arena.pl/1.jpg"], "https://arena.pl/e/day-1")}
+        with mock.patch.object(c, "check_link", side_effect=lambda u: res[u]):
+            out, dropped = c.enrich([{"url": u} for u in res], True)
+        self.assertEqual((len(out), dropped), (1, 1))
+        self.assertEqual(out[0]["image"], "https://arena.pl/1.jpg")
+
     def test_model_image_ignored(self):
-        with mock.patch.object(c, "check_link", return_value=("ok", [])):
+        with mock.patch.object(c, "check_link", return_value=("ok", [], "https://a.pl/1")):
             out, _ = c.enrich([{"url": "https://a.pl/1", "image": "https://made-up.pl/x.jpg"}], True)
         self.assertNotIn("image", out[0])
 

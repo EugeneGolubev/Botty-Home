@@ -27,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from urllib.parse import urljoin
 
@@ -77,12 +78,18 @@ def read_token(path: str) -> str:
 
 def build_prompt(agents_md: str, run: dict, today: dt.date) -> str:
     horizon = today + dt.timedelta(days=int(run.get("days", 60)))
+    target = int(run.get("max", 40))
     return (
         f"{agents_md}\n\n---\n## Задание «{run['id']}»\n"
         f"Сегодня {today.isoformat()} ({['пн','вт','ср','чт','пт','сб','вс'][today.weekday()]}). "
         f"Период: с {today.isoformat()} по {horizon.isoformat()}.\n"
         f"{run['task']}\n\n"
-        f"Ищи в интернете (WebSearch), проверяй страницы (WebFetch). Верни не больше {run.get('max', 40)} событий. "
+        f"Как работать: сделай не меньше {max(8, target // 3)} разных поисковых запросов WebSearch "
+        f"(по площадкам, темам, городам и месяцам, на польском, английском и немецком), открывай через WebFetch "
+        f"страницы-списки (календари площадок, афиши, разделы ярмарок) и бери из них конкретные события. "
+        f"Цель — {target} событий; если нашел меньше {target // 2}, продолжай искать в других источниках. "
+        f"Не больше {target} событий. url — только адрес, который ты видел в результатах поиска или на открытой "
+        f"странице; не составляй адреса сам. Многодневное событие — одна запись со start и end, не запись на каждый день. "
         f"Поле agent = \"claude-{run['id']}\". Ответ — только JSON-объект по формату из §3, без пояснений до и после."
     )
 
@@ -108,8 +115,10 @@ def call_claude(cfg: dict, prompt: str) -> str:
     if data.get("is_error") or p.returncode != 0:
         raise RuntimeError(f"claude ошибка (status={data.get('api_error_status')}): {str(data.get('result'))[:300]}")
     usage = (data.get("usage") or {}).get("server_tool_use") or {}
-    log.info("claude: %s ходов, поисков %s, страниц %s, %.0f с", data.get("num_turns"),
-             usage.get("web_search_requests"), usage.get("web_fetch_requests"), (data.get("duration_ms") or 0) / 1000)
+    log.info("claude: %s ходов, поисков %s, %.0f с, модели %s", data.get("num_turns"),
+             usage.get("web_search_requests"), (data.get("duration_ms") or 0) / 1000, ",".join(data.get("modelUsage") or {}))
+    if data.get("permission_denials"):
+        log.warning("claude: отказано в инструментах: %s", str(data["permission_denials"])[:400])
     return str(data.get("result") or "")
 
 
@@ -182,8 +191,9 @@ def image_candidates(body: str, base: str) -> list:
     return out[:8]
 
 
-def check_link(url: str, timeout: int = 12) -> tuple[str, list]:
-    """('ok'|'dead'|'unknown', [картинки]). dead — 404/410 или сайта нет; unknown — 403/429/5xx/таймаут."""
+def check_link(url: str, timeout: int = 12) -> tuple[str, list, str]:
+    """(статус, [картинки], конечный адрес). dead — 404/410 или сайта нет; moved — перенаправление на главную
+    или раздел выше; unknown — 403/429/5xx/таймаут."""
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "pl,en;q=0.8,ru;q=0.6"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -191,14 +201,30 @@ def check_link(url: str, timeout: int = 12) -> tuple[str, list]:
             ctype = r.headers.get("Content-Type", "")
             body = r.read(600_000).decode("utf-8", "replace") if "html" in ctype else ""
     except urllib.error.HTTPError as e:
-        return ("dead" if e.code in (404, 410) else "unknown"), []
+        return ("dead" if e.code in (404, 410) else "unknown"), [], url
     except urllib.error.URLError as e:
         reason = str(e.reason)
         dead = any(s in reason for s in ("Name or service not known", "nodename nor servname", "No address"))
-        return ("dead" if dead else "unknown"), []
+        return ("dead" if dead else "unknown"), [], url
     except Exception:  # noqa: BLE001 — любая сетевая ошибка = не знаем
-        return "unknown", []
-    return "ok", image_candidates(body, final)
+        return "unknown", [], url
+    if moved_away(url, final):
+        return "moved", [], final
+    return "ok", image_candidates(body, final), final
+
+
+def _norm(u: str) -> tuple:
+    p = urllib.parse.urlsplit(u)
+    host = p.netloc.lower().removeprefix("www.")
+    return host, p.path.rstrip("/").lower()
+
+
+def moved_away(asked: str, final: str) -> bool:
+    """Сайт перенаправил на главную или раздел выше — значит страницы события нет (адрес придуман или устарел)."""
+    (h1, p1), (h2, p2) = _norm(asked), _norm(final)
+    if (h1, p1) == (h2, p2) or not p1:
+        return False
+    return p2 == "" or (h1 == h2 and p1.startswith(p2 + "/"))
 
 
 def pick_images(events: list, cands: dict) -> None:
@@ -225,14 +251,18 @@ def enrich(events: list, check: bool) -> tuple[list, int]:
     with cf.ThreadPoolExecutor(max_workers=6) as ex:
         for url, res in zip(urls, ex.map(check_link, urls)):
             results[url] = res
+    asked = {_norm(u) for u in urls}
     out, dropped, cands = [], 0, {}
     for e in events:
         if not isinstance(e, dict):
             continue
-        status, imgs = results.get(str(e.get("url") or ""), ("unknown", []))
-        if status == "dead":
+        url = str(e.get("url") or "")
+        status, imgs, final = results.get(url, ("unknown", [], url))
+        if status == "ok" and _norm(final) != _norm(url) and _norm(final) in asked:
+            status = "moved"  # перенаправило на страницу другого события из этого же ответа (придуманный адрес)
+        if status in ("dead", "moved"):
             dropped += 1
-            log.info("битая ссылка, событие отброшено: %s", e.get("url"))
+            log.info("%s, событие отброшено: %s", "битая ссылка" if status == "dead" else "перенаправление", e.get("url"))
             continue
         e.pop("image", None)  # картинке от модели не доверяем: только со страницы события
         cands[id(e)] = imgs
