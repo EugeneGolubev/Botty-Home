@@ -13,6 +13,7 @@
 | [TS-007](#ts-007) | Установка моста на N02: загрузка Codex, токен из stdin | Решена |
 | [TS-008](#ts-008) | ПК: AppData виртуализирована для Claude desktop; трей Ollama не поднимает сервер | Обход |
 | [TS-011](#ts-011) | HACS на HA 2026.12: установщик отказывает | Обход (Marketplace, ручная установка) |
+| [TS-012](#ts-012) | Samba на N01: allowlist не пускает новых клиентов | Известное ограничение |
 
 ## TS-001 — SSH с ПК на Pi: Permission denied при BatchMode
 - Дата / статус: 2026-12-05, решена.
@@ -101,6 +102,16 @@
 - Поисковые ключи: «Unable to find any unregistered devices», get.hacs.xyz, «replaced by the native Marketplace integration», HACS 2026.11.
 - Источники: вывод установщика get.hacs.xyz (2026-12-09), https://www.home-assistant.io/integrations/marketplace (ссылка из вывода, не открывалась), https://github.com/make-all/tuya-local/releases (релиз 2026.11.2 от 2026-11-30).
 - Связи: S03, inventory V12.
+
+## TS-012 — Samba на N01: allowlist не пускает новых клиентов
+- Дата / статус: 2026-12-19, известное ограничение (следствие временной защиты [SEC-01](docs/security.md#sec-01--samba-на-n01-временный-allowlist-вместо-патча)).
+- Компонент: Samba 4.17.12 на N01, `hosts allow` / `hosts deny = ALL` в `[global]` `smb.conf`.
+- Симптом: клиент, которого нет в списке, не подключается к общим папкам N01 (`NT_STATUS_ACCESS_DENIED`, `Connection reset` или «нет доступа к сетевому ресурсу» в Windows), хотя раньше работал гостевой доступ. Первый случай — сборщик афиши S18 на N02 (AI-pie) не мог писать в общую папку.
+- Поисковые ключи: smb hosts allow denied, Samba allowlist, AI-pie share access denied, smbclient NT_STATUS.
+- Диагностика: на N01 `testparm -s --parameter-name='hosts allow'` и `journalctl -u smbd` / `/var/log/samba/` — отказ по адресу клиента.
+- Решение: только с согласия владельца — добавить адрес клиента в `hosts allow`, `testparm`, `sudo smbcontrol smbd reload-config`, проверить доступ с клиента. 2026-12-19 владелец решил добавить N02; изменение делает задача S18. Без DHCP-резервации адрес клиента может смениться — тогда снова отказ.
+- Не делать: не снимать allowlist, пока Samba не обновлена (это временная защита от уязвимостей).
+- Связи: SEC-01, S18, inventory V13.
 
 ## Шаблон записи TS-000 (не инцидент)
 - Дата / статус: открыта, частично решена, решена, не воспроизводится.
