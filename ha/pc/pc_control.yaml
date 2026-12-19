@@ -47,7 +47,8 @@ script:
       id:
         description: "id действия из status.json агента ПК"
         example: ollama_start
-        selector: {text: {}}
+        selector:
+          text:
     sequence:
       - action: rest_command.botty_pc_health
         response_variable: h

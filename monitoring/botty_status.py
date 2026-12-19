@@ -377,6 +377,7 @@ def _log_action(cfg, ip, aid, res):
     path = cfg.get("action_log")
     if not path:
         return
+    path = os.path.expandvars(path)
     try:
         line = json.dumps({"time": dt.datetime.now().isoformat(timespec="seconds"), "ip": ip,
                            "id": aid, **res}, ensure_ascii=False)
