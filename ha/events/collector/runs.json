@@ -1,0 +1,25 @@
+{
+  "runs": [
+    {
+      "id": "lodz",
+      "group": "lodz",
+      "days": 35,
+      "max": 45,
+      "task": "Лодзь. Что происходит в городе в этот период: премьеры в кинотеатрах (польский прокат, фильмы идут в Helios, Cinema City, Multikino Лодзи), концерты (Atlas Arena, Wytwórnia, Scenografia, Klub Wytwórnia, филармония), театр и стендап, выставки и музеи (MS Sztuki, Muzeum Miasta Łodzi, Centralne Muzeum Włókiennictwa, EC1, Orientarium), ярмарки и выставки в Expo Łódź и ATLAS Arena, события для детей, гастро- и уличные фестивали, интересные активности на выходные. Особенно важны ближайшие выходные и 2 недели. Источники для старта: uml.lodz.pl, lodz.travel, kulturalna.lodz.pl, expo-lodz.pl, atlasarena.pl, ebilet.pl, goingapp.pl, biletyna.pl, kupbilecik.pl, filmweb.pl/premiere."
+    },
+    {
+      "id": "expo",
+      "group": "weekly",
+      "days": 180,
+      "max": 45,
+      "task": "Польша, Германия, Чехия, Словакия, Австрия. Выставки, ярмарки, конвенты и фестивали для посетителей по темам: IT и домашняя электроника, компьютерные игры, настольные игры, оружие и стрельба, ножи, туризм и outdoor, рыбалка, минералы и камни, DIY и мейкеры, наука, авто и мото, фантастика/комиксы/косплей, другие хобби. Приоритет: Лодзь и Польша (Expo Łódź, Ptak Warsaw Expo, EXPO XXI, MTP Poznań, Targi Kielce, Expo Silesia, EXPO Kraków, AmberExpo Gdańsk, Hala Stulecia), затем ближние зарубежные (Berlin, Leipzig, Dresden, Nürnberg, Essen, Köln, München, Praha, Brno, Ostrava, Bratislava, Wien). Включай повторяющиеся городские события: giełdy minerałów, giełdy kolekcjonerskie, zloty, конвенты настольных игр."
+    },
+    {
+      "id": "big",
+      "group": "weekly",
+      "days": 180,
+      "max": 35,
+      "task": "Крупные концерты и музыкальные фестивали известных исполнителей, большие шоу и события для детей и семей (шоу, ледовые представления, научные фестивали, парки развлечений с событиями) в Польше (сначала Лодзь, Варшава, Краков, Вроцлав, Познань, Катовице, Гданьск) и в ближних городах соседних стран (Berlin, Dresden, Leipzig, Praha, Wien, Bratislava). Плюс заметные кинопремьеры месяца в польском прокате (city = Łódź)."
+    }
+  ]
+}

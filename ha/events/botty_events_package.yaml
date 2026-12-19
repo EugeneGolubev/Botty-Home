@@ -1,0 +1,37 @@
+# Botty Home S17: афиша событий. Копируется в config/botty/packages/botty_events.yaml.
+# Обработчик config/botty/events/botty_events.py раз в 10 минут разбирает inbox/,
+# убирает прошедшее и пишет config/www/botty-events/events.json для страницы афиши.
+command_line:
+  - sensor:
+      name: "botty_events"
+      unique_id: botty_events
+      icon: mdi:calendar-star
+      command: "python3 /config/botty/events/botty_events.py --root /config/botty/events --www /config/www/botty-events"
+      command_timeout: 60
+      scan_interval: 600
+      unit_of_measurement: "событий"
+      value_template: "{{ value_json.total }}"
+      json_attributes:
+        - updated
+        - last_added
+        - stale
+        - counts
+        - lodz_week
+        - new
+        - inbox_waiting
+        - rejected_now
+        - rejected_files
+        - rejected_count
+        - agents
+        - next_lodz
+        - error
+
+script:
+  botty_events_refresh:
+    alias: "Обновить афишу"
+    icon: mdi:refresh
+    mode: single
+    sequence:
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.botty_events
