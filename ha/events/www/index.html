@@ -63,6 +63,18 @@ h2 .n{color:var(--muted);font-weight:500;font-size:13px}
 .desc{font-size:13.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto;padding-top:4px}
 .tag{font-size:11.5px;background:var(--chip);color:var(--muted);border-radius:6px;padding:2px 7px}
+.picw{position:relative}
+.hide{position:absolute;right:8px;bottom:8px;width:30px;height:30px;border:0;border-radius:50%;cursor:pointer;
+  background:rgba(0,0,0,.55);color:#fff;font-size:15px;line-height:30px;padding:0;opacity:.75}
+.hide:hover{opacity:1;background:rgba(0,0,0,.8)}
+.card.gone{opacity:.35;pointer-events:none;transition:opacity .2s}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1c1e21;color:#fff;border-radius:12px;
+  padding:10px 14px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.3);display:flex;gap:12px;align-items:center;z-index:9;max-width:92vw}
+.toast button{background:none;border:0;color:#7fd8d1;font:inherit;font-weight:600;cursor:pointer;padding:0}
+.hidden-box{margin-top:26px;color:var(--muted);font-size:13px}
+.hidden-box summary{cursor:pointer}
+.hidden-box li{margin:6px 0}
+.hidden-box button{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0 4px}
 .empty{text-align:center;color:var(--muted);padding:50px 10px}
 footer{color:var(--muted);font-size:12px;margin-top:28px;text-align:center}
 @media (max-width:560px){.wrap{padding:10px 10px 30px}.row .lbl{width:100%}.grid{grid-template-columns:1fr}
@@ -88,6 +100,7 @@ footer{color:var(--muted);font-size:12px;margin-top:28px;text-align:center}
   </div>
   <div class="summary" id="summary"></div>
   <main id="list"></main>
+  <details class="hidden-box" id="hiddenBox" hidden><summary id="hiddenSum"></summary><ul id="hiddenList"></ul></details>
   <footer id="foot"></footer>
 </div>
 <script>
@@ -238,11 +251,11 @@ function card(e){
   const tags = [...(e.topics || []).map(t => TOPICS[t]).filter(Boolean)];
   if (e.kids && e.category !== "kids") tags.push("детям");
   const img = e.image ? `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(e.image)}" alt="" onerror="this.remove()">` : "";
-  return `<article class="card">
-    <a class="pic" href="${esc(e.url)}" target="_blank" rel="noopener" style="--g1:${g1};--g2:${g2}">
+  return `<article class="card" data-id="${esc(e.id || "")}">
+    <div class="picw"><a class="pic" href="${esc(e.url)}" target="_blank" rel="noopener" style="--g1:${g1};--g2:${g2}">
       <span class="ph" style="filter:hue-rotate(${hue}deg)"></span><span class="emo">${emo}</span>${img}
       <span class="date">${esc(dateLabel(e))}</span>${e.new ? '<span class="badge">НОВОЕ</span>' : ""}
-    </a>
+    </a>${e.id ? `<button class="hide" data-hide="${esc(e.id)}" title="Не интересно — скрыть навсегда" aria-label="Скрыть навсегда">✕</button>` : ""}</div>
     <div class="body">
       <a class="title" href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>
       <div class="meta">${where ? `<span>📍 ${esc(where)} ${flag(e.country)}</span>` : ""}${e.price ? `<span>💳 ${esc(e.price)}</span>` : ""}${e.link_ok === false ? '<span title="Сайт не дал проверить ссылку">⚠︎ ссылка не проверена</span>' : ""}</div>
@@ -261,9 +274,66 @@ function render(){
   $("list").innerHTML = list.length ? keys.map(k => { const [l, evs] = groups.get(k);
       return `<h2>${esc(l)} <span class="n">${evs.length}</span></h2><div class="grid">${evs.map(card).join("")}</div>`; }).join("")
     : `<div class="empty">${DATA.events.length ? "Ничего не нашлось — попробуйте ослабить фильтры." : "Афиша пока пустая: первый сбор запускается по понедельникам и четвергам утром."}</div>`;
+  renderHidden();
   $("n-lodz").textContent = DATA.events.filter(e => e.area === "lodz").length || "";
   $("n-all").textContent = DATA.events.length || "";
 }
+
+/* Скрыть навсегда: script.botty_events_hide в HA (через объект hass родительской страницы HA,
+   иначе REST API с токеном входа HA из localStorage). Скрытое хранится на сервере, сборщик его больше не покажет. */
+async function callHide(id, op){
+  const data = {event_id: id, op};
+  let hass = null;
+  try { const ha = window.parent !== window && window.parent.document.querySelector("home-assistant"); hass = ha && ha.hass; } catch (e) {}
+  if (hass && hass.callService) return hass.callService("script", "botty_events_hide", data);
+  let t = null; try { t = JSON.parse(localStorage.getItem("hassTokens") || "null"); } catch (e) {}
+  if (!t || !t.access_token) throw new Error("откройте афишу из Home Assistant");
+  const post = tok => fetch("/api/services/script/botty_events_hide", {method: "POST",
+    headers: {"Authorization": "Bearer " + tok, "Content-Type": "application/json"}, body: JSON.stringify(data)});
+  let r = await post(t.access_token);
+  if (r.status === 401 && t.refresh_token){
+    const body = new URLSearchParams({grant_type: "refresh_token", client_id: t.clientId || location.origin + "/", refresh_token: t.refresh_token});
+    const rr = await fetch("/auth/token", {method: "POST", body});
+    if (rr.ok){ const nt = await rr.json(); Object.assign(t, nt, {expires: Date.now() + nt.expires_in * 1000});
+      try { localStorage.setItem("hassTokens", JSON.stringify(t)); } catch (e) {}
+      r = await post(t.access_token); }
+  }
+  if (!r.ok) throw new Error("HA ответил " + r.status);
+}
+let toastT;
+function toast(html, actions){
+  document.querySelectorAll(".toast").forEach(n => n.remove()); clearTimeout(toastT);
+  const d = document.createElement("div"); d.className = "toast"; d.innerHTML = `<span>${html}</span>`;
+  for (const [label, fn] of actions || []){ const b = document.createElement("button"); b.textContent = label; b.onclick = () => { d.remove(); fn(); }; d.appendChild(b); }
+  document.body.appendChild(d); toastT = setTimeout(() => d.remove(), 8000);
+}
+async function setHidden(id, op){
+  const e = DATA.events.find(x => x.id === id) || (DATA.hidden || []).find(x => x.id === id) || {title: id};
+  const node = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+  if (op === "hide" && node) node.classList.add("gone");
+  try {
+    await callHide(id, op);
+    await load();
+    if (op === "hide") toast(`Скрыто: «${esc(e.title)}». Сборщик больше не покажет.`, [["Вернуть", () => setHidden(id, "unhide")]]);
+    else toast(`Возвращено: «${esc(e.title)}»`);
+  } catch (err) {
+    if (node) node.classList.remove("gone");
+    toast(`Не получилось: ${esc(err.message || err)}`);
+  }
+}
+function renderHidden(){
+  const h = DATA.hidden || [];
+  $("hiddenBox").hidden = !h.length;
+  $("hiddenSum").textContent = `Скрытые вами: ${h.length}`;
+  $("hiddenList").innerHTML = h.map(x => `<li>${esc(x.title)} · ${esc(x.city || "")} · ${esc(x.start || "")}
+    <button data-unhide="${esc(x.id)}">Вернуть</button></li>`).join("");
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-hide],[data-unhide]");
+  if (!b) return;
+  ev.preventDefault();
+  b.dataset.hide ? setHidden(b.dataset.hide, "hide") : setHidden(b.dataset.unhide, "unhide");
+});
 
 function fmtTs(s){ if (!s) return "—"; const d = new Date(s); return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
 

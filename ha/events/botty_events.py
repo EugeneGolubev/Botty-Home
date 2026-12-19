@@ -10,6 +10,9 @@
 
 Только стандартная библиотека, без сети: ссылки проверяет сборщик на N02.
 Ключи: --root, --www, --raw-days, --max-events, --now (для тестов).
+Скрыть/вернуть событие (кнопка на странице → script.botty_events_hide → shell_command):
+  --hide <id>, --unhide <id>. Скрытое лежит в state/hidden.json и не возвращается при новых сборах:
+  совпадение по ссылке + дате или по названию + городу (без даты — повтор события тоже скрыт).
 """
 from __future__ import annotations
 
@@ -24,6 +27,10 @@ import sys
 import tempfile
 import time
 import unicodedata
+try:
+    import fcntl
+except ImportError:  # Windows (тесты)
+    fcntl = None
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 CATEGORIES = ("cinema", "concert", "expo", "festival", "theatre", "kids", "sport", "activity", "other")
@@ -44,6 +51,8 @@ MAX_PER_FILE = 400
 MAX_AHEAD_DAYS = 400
 NEW_DAYS = 7
 STALE_DAYS = 9           # нет новых данных дольше — предупреждение в сводке
+HIDE_KEEP_DAYS = 400     # скрытое помнится столько дней
+ID_RE = re.compile(r"^[0-9a-f]{12}$")
 
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
@@ -254,6 +263,20 @@ def stable_id(ev: dict) -> str:
     return hashlib.sha1(Store.keys(ev)[0].encode()).hexdigest()[:12]
 
 
+def hide_keys(ev: dict) -> list[str]:
+    """Ключи, по которым новое событие считается скрытым владельцем."""
+    return [Store.keys(ev)[0], "t:" + norm_title(ev["title"]) + "|" + fold(ev["city"])]
+
+
+def hidden_path(root: str) -> str:
+    return os.path.join(root, "state", "hidden.json")
+
+
+def load_hidden(root: str) -> list[dict]:
+    items = load_json(hidden_path(root), {}).get("items")
+    return items if isinstance(items, list) else []
+
+
 def load_json(path: str, default):
     try:
         with open(path, encoding="utf-8") as f:
@@ -273,7 +296,10 @@ def run(root: str, www: str, now: dt.datetime, raw_days: int = 30, max_events: i
     state = load_json(state_path, {"events": [], "agents": {}, "last_added": None})
     store = Store(state.get("events") or [])
     agents = state.get("agents") or {}
-    added = updated = 0
+    hidden = [h for h in load_hidden(root)
+              if h.get("hidden_at", "") >= (now - dt.timedelta(days=HIDE_KEEP_DAYS)).isoformat()]
+    hidden_keys = {k for h in hidden for k in h.get("keys") or []}
+    added = updated = skipped_hidden = 0
     rejected_now = []
     inbox = os.path.join(root, "inbox")
     waiting = 0
@@ -294,6 +320,10 @@ def run(root: str, www: str, now: dt.datetime, raw_days: int = 30, max_events: i
                     continue
                 if why:
                     reasons.append(why)
+                    continue
+                if hidden_keys.intersection(hide_keys(ev)):
+                    skipped_hidden += 1
+                    good += 1
                     continue
                 if store.merge(ev, agent, now_iso) == "added":
                     added += 1
@@ -349,6 +379,7 @@ def run(root: str, www: str, now: dt.datetime, raw_days: int = 30, max_events: i
 
     state = {"events": keep, "agents": agents, "last_added": state.get("last_added")}
     write_json_atomic(state_path, state)
+    write_json_atomic(hidden_path(root), {"items": hidden})
 
     new_cut = (now - dt.timedelta(days=NEW_DAYS)).replace(microsecond=0).isoformat()
     week_end = today + dt.timedelta(days=7)
@@ -374,7 +405,10 @@ def run(root: str, www: str, now: dt.datetime, raw_days: int = 30, max_events: i
     stale = (not last_added) or last_added < (now - dt.timedelta(days=STALE_DAYS)).isoformat()
     meta = {"updated": now_iso, "last_added": last_added, "total": len(keep), "counts": counts,
             "agents": agents, "stale": stale}
-    write_json_atomic(os.path.join(www, "events.json"), {"meta": meta, "events": public})
+    hidden_public = [{k: h.get(k) for k in ("id", "title", "start", "end", "city", "url", "hidden_at")}
+                     for h in sorted(hidden, key=lambda h: h.get("hidden_at", ""), reverse=True)]
+    write_json_atomic(os.path.join(www, "events.json"),
+                      {"meta": meta, "events": public, "hidden": hidden_public})
     return {
         "total": len(keep),
         "updated": now_iso,
@@ -386,6 +420,8 @@ def run(root: str, www: str, now: dt.datetime, raw_days: int = 30, max_events: i
         "added_now": added,
         "updated_now": updated,
         "archived_now": len(gone),
+        "hidden_count": len(hidden),
+        "skipped_hidden_now": skipped_hidden,
         "inbox_waiting": waiting,
         "rejected_now": rejected_now,
         "rejected_files": rejected_files[-10:],
@@ -396,6 +432,63 @@ def run(root: str, www: str, now: dt.datetime, raw_days: int = 30, max_events: i
     }
 
 
+def set_hidden(root: str, www: str, now: dt.datetime, event_id: str, hide: bool) -> dict:
+    """Скрыть (hide=True) или вернуть событие по id, затем обычный проход run()."""
+    if not ID_RE.match(event_id or ""):
+        raise ValueError("id события — 12 символов 0-9a-f")
+    os.makedirs(os.path.join(root, "state"), exist_ok=True)
+    state_path = os.path.join(root, "state", "events.json")
+    state = load_json(state_path, {"events": [], "agents": {}, "last_added": None})
+    events = state.get("events") or []
+    hidden = load_hidden(root)
+    now_iso = now.replace(microsecond=0).isoformat()
+    if hide:
+        ev = next((e for e in events if e.get("id") == event_id), None)
+        if ev is None:
+            if any(h.get("id") == event_id for h in hidden):
+                return run(root, www, now)
+            raise ValueError(f"нет события {event_id}")
+        events.remove(ev)
+        hidden.append({"id": event_id, "keys": hide_keys(ev), "title": ev["title"], "start": ev["start"],
+                       "end": ev.get("end"), "city": ev["city"], "url": ev["url"], "hidden_at": now_iso,
+                       "event": ev})
+        note = f"скрыто: {ev['title']}"
+    else:
+        h = next((x for x in hidden if x.get("id") == event_id), None)
+        if h is None:
+            raise ValueError(f"нет скрытого события {event_id}")
+        hidden.remove(h)
+        ev = h.get("event")
+        if isinstance(ev, dict) and not any(e.get("id") == event_id for e in events):
+            events.append(ev)  # прошедшее run() сразу унесет в архив
+        note = f"возвращено: {h.get('title')}"
+    state["events"] = events
+    write_json_atomic(state_path, state)
+    write_json_atomic(hidden_path(root), {"items": hidden})
+    out = run(root, www, now)
+    out["note"] = note
+    return out
+
+
+class Lock:
+    """Один проход за раз: сенсор HA и кнопка «скрыть» могут сработать одновременно."""
+    def __init__(self, root: str):
+        self.path = os.path.join(root, "state", ".lock")
+        self.f = None
+
+    def __enter__(self):
+        if fcntl:
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            self.f = open(self.path, "a")
+            fcntl.flock(self.f, fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, *exc):
+        if self.f:
+            fcntl.flock(self.f, fcntl.LOCK_UN)
+            self.f.close()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default="/config/botty/events")
@@ -403,14 +496,23 @@ def main(argv=None) -> int:
     ap.add_argument("--raw-days", type=int, default=30)
     ap.add_argument("--max-events", type=int, default=1500)
     ap.add_argument("--now", help="ISO-время для тестов")
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--hide", metavar="ID", help="скрыть событие (id из events.json)")
+    g.add_argument("--unhide", metavar="ID", help="вернуть скрытое событие")
     a = ap.parse_args(argv)
     now = dt.datetime.fromisoformat(a.now) if a.now else dt.datetime.now()
+    rc = 0
     try:
-        out = run(a.root, a.www, now, a.raw_days, a.max_events)
+        with Lock(a.root):
+            if a.hide or a.unhide:
+                out = set_hidden(a.root, a.www, now, a.hide or a.unhide, bool(a.hide))
+            else:
+                out = run(a.root, a.www, now, a.raw_days, a.max_events)
     except Exception as e:  # сенсор должен получить JSON даже при сбое
         out = {"total": 0, "error": f"{type(e).__name__}: {e}"[:300], "updated": now.isoformat()}
+        rc = 1 if (a.hide or a.unhide) else 0
     print(json.dumps(out, ensure_ascii=False))
-    return 0
+    return rc
 
 
 if __name__ == "__main__":

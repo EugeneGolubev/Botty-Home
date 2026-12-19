@@ -172,5 +172,60 @@ class RunTests(Base):
         self.assertIn("error", json.loads(buf.getvalue()))
 
 
+class HideTests(Base):
+    def ids(self):
+        return [e["id"] for e in self.public()["events"]]
+
+    def test_hide_survives_new_collection(self):
+        self.drop("a.json", {"events": [ev(), ev(url="https://e.pl/2", title="Inne")]})
+        self.run_()
+        eid = next(e["id"] for e in self.public()["events"] if e["title"] == "Targi Testowe")
+        out = be.set_hidden(self.root, self.www, NOW, eid, True)
+        self.assertEqual(out["total"], 1)
+        self.assertEqual(out["hidden_count"], 1)
+        self.assertEqual(self.public()["hidden"][0]["id"], eid)
+        # следующий сбор приносит то же событие: по ссылке, и с другой датой — по названию и городу
+        self.drop("b.json", {"events": [ev(), ev(url="https://other.pl/x", start="2027-01-11")]})
+        out = self.run_()
+        self.assertEqual((out["total"], out["skipped_hidden_now"]), (1, 2))
+        self.assertNotIn(eid, self.ids())
+        self.assertEqual(os.listdir(os.path.join(self.root, "rejected")), [])
+
+    def test_unhide_restores(self):
+        self.drop("a.json", {"events": [ev()]})
+        self.run_()
+        eid = self.ids()[0]
+        be.set_hidden(self.root, self.www, NOW, eid, True)
+        self.assertEqual(self.ids(), [])
+        out = be.set_hidden(self.root, self.www, NOW, eid, False)
+        self.assertEqual((out["total"], out["hidden_count"]), (1, 0))
+        self.assertEqual(self.ids(), [eid])
+
+    def test_bad_and_unknown_id(self):
+        with self.assertRaises(ValueError):
+            be.set_hidden(self.root, self.www, NOW, "../x; rm", True)
+        with self.assertRaises(ValueError):
+            be.set_hidden(self.root, self.www, NOW, "0123456789ab", True)
+
+    def test_hidden_forgotten_after_keep_days(self):
+        self.drop("a.json", {"events": [ev()]})
+        self.run_()
+        be.set_hidden(self.root, self.www, NOW, self.ids()[0], True)
+        later = NOW + dt.timedelta(days=be.HIDE_KEEP_DAYS + 1)
+        # то же название и город через год — скрытие уже забыто
+        self.drop("b.json", {"events": [ev(start=(later + dt.timedelta(days=10)).date().isoformat())]})
+        out = self.run_(later)
+        self.assertEqual((out["hidden_count"], out["total"]), (0, 1))
+
+    def test_main_hide_exit_code(self):
+        import io
+        import contextlib
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = be.main(["--root", self.root, "--www", self.www, "--now", NOW.isoformat(), "--hide", "zz"])
+        self.assertEqual(rc, 1)
+        self.assertIn("error", json.loads(buf.getvalue()))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -25,6 +25,12 @@ command_line:
         - agents
         - next_lodz
         - error
+        - hidden_count
+
+# Кнопка «Скрыть» на странице афиши вызывает script.botty_events_hide (op: hide или unhide).
+# shell_command с шаблоном запускается без shell; id проверяет сам botty_events.py (12 символов 0-9a-f).
+shell_command:
+  botty_events_hide: "python3 /config/botty/events/botty_events.py --root /config/botty/events --www /config/www/botty-events --{{ op }} {{ event_id }}"
 
 script:
   botty_events_refresh:
@@ -35,3 +41,32 @@ script:
       - action: homeassistant.update_entity
         target:
           entity_id: sensor.botty_events
+
+  botty_events_hide:
+    alias: "Афиша: скрыть или вернуть событие"
+    icon: mdi:eye-off
+    mode: queued
+    fields:
+      event_id:
+        description: "id события из events.json"
+        required: true
+        example: "0123456789ab"
+        selector:
+          text:
+      op:
+        description: "hide — скрыть навсегда, unhide — вернуть"
+        default: hide
+        selector:
+          select:
+            options: [hide, unhide]
+    sequence:
+      - action: shell_command.botty_events_hide
+        data:
+          event_id: "{{ event_id | string | regex_replace('[^0-9a-f]', '') }}"
+          op: "{{ 'unhide' if op | default('hide') == 'unhide' else 'hide' }}"
+        response_variable: res
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.botty_events
+      - stop: ""
+        response_variable: res
