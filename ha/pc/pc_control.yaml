@@ -1,0 +1,74 @@
+# Botty Home S17: разбудить ПК и запускать его компоненты из HA (docs/stages/S17.md).
+# Кладется в config/botty/packages/. Секреты в config/secrets.yaml (вне git):
+#   botty_pc_mac: "<MAC Ethernet ПК>"
+#   botty_status_auth_pc: "Bearer <токен агента ПК>"   (уже есть с S12)
+# Действия — фиксированный список в status.json агента на ПК (POST /action/<id>).
+wake_on_lan:
+
+rest_command:
+  botty_pc_action:
+    url: "http://192.168.18.17:8300/action/{{ id }}"
+    method: POST
+    headers:
+      Authorization: !secret botty_status_auth_pc
+    timeout: 90
+  botty_pc_health:
+    url: "http://192.168.18.17:8300/health"
+    method: GET
+    timeout: 3
+
+script:
+  botty_pc_wake:
+    alias: "ПК: разбудить"
+    icon: mdi:power
+    mode: single
+    sequence:
+      - action: wake_on_lan.send_magic_packet
+        data:
+          mac: !secret botty_pc_mac
+          broadcast_address: 192.168.18.255
+      # ждем агента до ~3 мин (из сна — секунды, из выключения — загрузка + автовход)
+      - repeat:
+          sequence:
+            - delay: 10
+            - action: rest_command.botty_pc_health
+              response_variable: h
+              continue_on_error: true
+          until: "{{ (h is defined and h.status == 200) or repeat.index >= 18 }}"
+      - action: homeassistant.update_entity
+        target: {entity_id: sensor.botty_pc_last_update}
+        continue_on_error: true
+
+  botty_pc_run:
+    alias: "ПК: выполнить действие"
+    icon: mdi:play
+    mode: queued
+    fields:
+      id:
+        description: "id действия из status.json агента ПК"
+        example: ollama_start
+        selector: {text: {}}
+    sequence:
+      - action: rest_command.botty_pc_health
+        response_variable: h
+        continue_on_error: true
+      # ПК спит или выключен — сначала разбудить (кроме действия «усыпить»)
+      - if: "{{ not (h is defined and h.status == 200) and id != 'pc_sleep' }}"
+        then:
+          - action: script.botty_pc_wake
+      - action: rest_command.botty_pc_action
+        data: {id: "{{ id }}"}
+        response_variable: r
+        continue_on_error: true
+      - action: persistent_notification.create
+        data:
+          notification_id: botty_pc_action
+          title: "ПК: {{ id }}"
+          message: >-
+            {% if r is defined and r.status == 200 and r.content.ok %}✅ {{ r.content.detail }}
+            {% elif r is defined and r.content is mapping %}❌ {{ r.content.detail }}
+            {% else %}❌ ПК не ответил{% endif %}
+      - delay: 15
+      - action: homeassistant.update_entity
+        target: {entity_id: sensor.botty_pc_last_update}
+        continue_on_error: true
