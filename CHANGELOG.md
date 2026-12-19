@@ -1,5 +1,8 @@
 # История изменений
 
+## S18 (скрыть навсегда, «Мои сайты», новый сборщик — установка) — 2026-12-19
+- berry: обновлены `botty_events.py`, страница, пакет (`shell_command`/`script` `botty_events_hide` и `botty_events_site`), `sites.json`; в allowlist Samba (`[global] hosts allow`) добавлен N02 по решению владельца. N02: сборщик из 089a056.
+
 ## S18 (афиша событий, установка) — 2026-12-19
 - berry: `config/botty/events/`, `config/www/botty-events/`, пакет и дашборд «Афиша», `lovelace`/`recorder` в `configuration.yaml`, шара `[botty-events]` в `smb.conf`; HA перезапущен. Бэкапы `~/botty-backups/*.20261219-1501-pre-events`.
 - N02: smbclient, `/opt/botty-events/`, `/etc/botty-events/events.env`, `botty-events@.service`, таймеры `botty-events-weekly`, `botty-events-lodz`.
