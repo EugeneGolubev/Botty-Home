@@ -114,6 +114,7 @@ footer{color:var(--muted);font-size:12px;margin-top:28px;text-align:center}
 </div>
 <script>
 "use strict";
+const PAGE_VER = "2026121903";
 const CATS = {cinema:["🎬","Кино"],concert:["🎵","Концерты"],expo:["🏛️","Выставки"],festival:["🎪","Фестивали"],
   theatre:["🎭","Театр"],kids:["🧸","Детям"],sport:["🏟️","Спорт"],activity:["🧩","Активности"],other:["✨","Другое"]};
 const TOPICS = {it:"IT",electronics:"Электроника",games:"Видеоигры",boardgames:"Настолки",weapons:"Оружие",knives:"Ножи",
@@ -383,7 +384,7 @@ async function load(){
   $("upd").textContent = m.last_added ? `обновлено ${fmtTs(m.last_added)}` : "";
   if (m.stale && DATA.events.length) $("warn").innerHTML = `<p class="warn">Новых событий не было больше 9 дней — сборщик мог остановиться. Подробности во вкладке «Сбор».</p>`;
   const agents = Object.keys(m.agents || {});
-  $("foot").textContent = agents.length ? `Источники: ${agents.join(", ")}. Даты проверяйте по ссылке перед поездкой.` : "";
+  $("foot").textContent = (agents.length ? `Источники: ${agents.join(", ")}. Даты проверяйте по ссылке перед поездкой. ` : "") + `Версия страницы ${PAGE_VER}.`;
   render();
 }
 

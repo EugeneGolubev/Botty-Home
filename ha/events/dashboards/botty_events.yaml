@@ -9,7 +9,8 @@ views:
     panel: true
     cards:
       - type: iframe
-        url: /local/botty-events/index.html
+        # ?v= — сброс кэша браузера: менять при каждом обновлении index.html
+        url: /local/botty-events/index.html?v=2026121903
         aspect_ratio: 100%
   - title: Сбор
     path: status
