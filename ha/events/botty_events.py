@@ -352,11 +352,17 @@ def run(root: str, www: str, now: dt.datetime, raw_days: int = 30, max_events: i
 
     new_cut = (now - dt.timedelta(days=NEW_DAYS)).replace(microsecond=0).isoformat()
     week_end = today + dt.timedelta(days=7)
+    img_use: dict = {}
+    for ev in keep:
+        if ev.get("image"):
+            img_use[ev["image"]] = img_use.get(ev["image"], 0) + 1
     public = []
     for ev in keep:
         e = {k: v for k, v in ev.items() if k not in ("last_seen",) and v not in (None, [], False)}
         if ev.get("link_ok") is False:
             e["link_ok"] = False
+        if img_use.get(ev.get("image"), 0) > 1:  # одна картинка на разных событиях — это логотип сайта
+            e.pop("image", None)
         e["new"] = ev.get("first_seen", "") >= new_cut
         public.append(e)
     counts = {"lodz": 0, "pl": 0, "abroad": 0}

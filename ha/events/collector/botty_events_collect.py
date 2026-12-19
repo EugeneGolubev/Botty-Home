@@ -122,31 +122,98 @@ def extract_events(text: str) -> tuple[str, list]:
     return str(data.get("agent") or ""), list(data.get("events") or [])
 
 
-def check_link(url: str, timeout: int = 12) -> tuple[str, str | None]:
-    """('ok'|'dead'|'unknown', og:image). dead — 404/410 или сайта нет; unknown — 403/429/5xx/таймаут."""
+LD_RE = re.compile(r"<script[^>]+application/ld\+json[^>]*>(.*?)</script>", re.S | re.I)
+IMG_RE = re.compile(r"<img[^>]+>", re.I)
+SRC_RE = re.compile(r"(?:data-src|src)=[\"']([^\"']+)[\"']", re.I)
+GENERIC_IMG_RE = re.compile(r"logo|favicon|default|placeholder|sprite|icon|avatar|blank|share[-_]?image|og[-_]?default", re.I)
+EVENT_TYPES = ("Event", "MusicEvent", "TheaterEvent", "ExhibitionEvent", "Festival", "ScreeningEvent",
+               "SportsEvent", "ChildrensEvent", "ComedyEvent", "DanceEvent", "BusinessEvent", "SocialEvent", "Movie")
+
+
+def _ld_images(obj, out: list) -> None:
+    """Картинки из schema.org-объектов типа Event/Movie (они относятся к самому событию)."""
+    if isinstance(obj, list):
+        for x in obj:
+            _ld_images(x, out)
+        return
+    if not isinstance(obj, dict):
+        return
+    t = obj.get("@type")
+    types = t if isinstance(t, list) else [t]
+    if any(str(x) in EVENT_TYPES for x in types):
+        img = obj.get("image")
+        for x in (img if isinstance(img, list) else [img]):
+            if isinstance(x, dict):
+                x = x.get("url") or x.get("contentUrl")
+            if isinstance(x, str):
+                out.append(x)
+    for k in ("@graph", "itemListElement", "item", "subEvent"):
+        if k in obj:
+            _ld_images(obj[k], out)
+
+
+def image_candidates(body: str, base: str) -> list:
+    """Кандидаты по убыванию надежности: JSON-LD события, og/twitter:image, крупные <img> страницы."""
+    raw = []
+    for blob in LD_RE.findall(body):
+        try:
+            _ld_images(json.loads(blob.strip()), raw)
+        except ValueError:
+            pass
+    for tag in OG_RE.findall(body):
+        m = CONTENT_RE.search(tag)
+        if m:
+            raw.append(m.group(1))
+    for tag in IMG_RE.findall(body)[:60]:
+        m = SRC_RE.search(tag)
+        if not m:
+            continue
+        w = re.search(r"width=[\"']?(\d+)", tag)
+        if w and int(w.group(1)) < 300:
+            continue
+        if re.search(r"\.(jpe?g|webp|png)(\?|$)", m.group(1), re.I):
+            raw.append(m.group(1))
+    out = []
+    for u in raw:
+        u = urljoin(base, html.unescape(u.strip()))
+        if u.startswith("https://") and len(u) < 600 and not GENERIC_IMG_RE.search(u.split("?")[0].rsplit("/", 1)[-1]) \
+                and not u.lower().split("?")[0].endswith((".svg", ".gif", ".ico")) and u not in out:
+            out.append(u)
+    return out[:8]
+
+
+def check_link(url: str, timeout: int = 12) -> tuple[str, list]:
+    """('ok'|'dead'|'unknown', [картинки]). dead — 404/410 или сайта нет; unknown — 403/429/5xx/таймаут."""
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "pl,en;q=0.8,ru;q=0.6"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             final = r.geturl()
             ctype = r.headers.get("Content-Type", "")
-            body = r.read(400_000).decode("utf-8", "replace") if "html" in ctype else ""
+            body = r.read(600_000).decode("utf-8", "replace") if "html" in ctype else ""
     except urllib.error.HTTPError as e:
-        return ("dead" if e.code in (404, 410) else "unknown"), None
+        return ("dead" if e.code in (404, 410) else "unknown"), []
     except urllib.error.URLError as e:
         reason = str(e.reason)
         dead = any(s in reason for s in ("Name or service not known", "nodename nor servname", "No address"))
-        return ("dead" if dead else "unknown"), None
+        return ("dead" if dead else "unknown"), []
     except Exception:  # noqa: BLE001 — любая сетевая ошибка = не знаем
-        return "unknown", None
-    img = None
-    for tag in OG_RE.findall(body):
-        m = CONTENT_RE.search(tag)
-        if m:
-            img = urljoin(final, html.unescape(m.group(1).strip()))
-            break
-    if img and not img.startswith("https://"):
-        img = None
-    return "ok", img
+        return "unknown", []
+    return "ok", image_candidates(body, final)
+
+
+def pick_images(events: list, cands: dict) -> None:
+    """Картинка каждому событию: первый кандидат, который не встречается у других событий.
+    Общая картинка сайта (одна на много страниц) — не картинка события; лучше заглушка."""
+    owners: dict = {}
+    for e in events:
+        for u in cands.get(id(e), []):
+            owners.setdefault(u, set()).add(str(e.get("url")))
+    for e in events:
+        own = [u for u in cands.get(id(e), []) if len(owners.get(u, ())) == 1]
+        if own:
+            e["image"] = own[0]
+        else:
+            e.pop("image", None)
 
 
 def enrich(events: list, check: bool) -> tuple[list, int]:
@@ -158,20 +225,22 @@ def enrich(events: list, check: bool) -> tuple[list, int]:
     with cf.ThreadPoolExecutor(max_workers=6) as ex:
         for url, res in zip(urls, ex.map(check_link, urls)):
             results[url] = res
-    out, dropped = [], 0
+    out, dropped, cands = [], 0, {}
     for e in events:
         if not isinstance(e, dict):
             continue
-        status, img = results.get(str(e.get("url") or ""), ("unknown", None))
+        status, imgs = results.get(str(e.get("url") or ""), ("unknown", []))
         if status == "dead":
             dropped += 1
             log.info("битая ссылка, событие отброшено: %s", e.get("url"))
             continue
-        if img:
-            e["image"] = img
+        e.pop("image", None)  # картинке от модели не доверяем: только со страницы события
+        cands[id(e)] = imgs
         if status == "unknown":
             e["link_ok"] = False
         out.append(e)
+    pick_images(out, cands)
+    log.info("картинки: %d из %d событий", sum(1 for e in out if e.get("image")), len(out))
     return out, dropped
 
 

@@ -149,6 +149,14 @@ class RunTests(Base):
         self.assertFalse(self.public()["events"][0]["new"])
         self.assertTrue(out["stale"])
 
+    def test_shared_image_hidden(self):
+        self.drop("a.json", {"events": [ev(image="https://x.pl/logo.jpg"),
+                                        ev(url="https://e.pl/2", title="Inne", image="https://x.pl/logo.jpg"),
+                                        ev(url="https://e.pl/3", title="Trzecie", image="https://x.pl/own.jpg")]})
+        self.run_()
+        imgs = sorted(str(e.get("image")) for e in self.public()["events"])
+        self.assertEqual(imgs, ["None", "None", "https://x.pl/own.jpg"])
+
     def test_lodz_week(self):
         self.drop("a.json", {"events": [ev(start="2026-12-21"), ev(start="2027-02-01", url="https://e.pl/2")]})
         out = self.run_()
