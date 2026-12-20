@@ -1,5 +1,14 @@
 # История изменений
 
+## Docker на N01 (B05) — 2026-12-20
+- N01: Docker Engine 29.5.3 → 29.10.2, containerd 2.4.3, Compose 5.8.1, Buildx 0.39.1; перед обновлением архив конфига HA. Все контейнеры поднялись, HA и бот проверены.
+- Документы: security.md (SEC-04), roadmap B05 — выполнен, PROGRESS, inventory N01.
+
+## Безопасность N01 (Samba, Plex) — 2026-12-19
+- N01: Samba — временный allowlist клиентов в `smb.conf` (смягчено, не исправлено: CVE-2026-120972, CVE-2026-125632, фикса для Bookworm нет); N02 добавляется в список задачей S18 по решению владельца.
+- N01: Plex 1.43.2 → 1.43.6 (уязвимость 1.43.2 и ниже); перед обновлением архив данных Plex на N01 и ПК.
+- Документы: новый [docs/security.md](docs/security.md) (SEC-01…03), TS-012, inventory V02/V13, roadmap B05 (Docker 29.10.2), B06 (Samba).
+
 ## Безопасность: проверка Django — 2026-12-12
 - Повод: релизы Django 6.1.4 / 6.0.11 / 5.2.20 от 2026-12-02 (7 CVE, в т.ч. CVE-2026-124827 «Django4Shell» — запись файла/RCE через GeoDjango `RasterField`, CVE-2026-132092 — SQL-инъекция в лукапах `range`/`in`).
 - Итог: **не затронуто.** Django нет ни в этом репозитории (код bridge/dispatcher/monitoring — только стандартная библиотека Python и zigpy/zhaquirks для quirk), ни в TelegramBotOnSteroids (`requirements.txt`: python-telegram-bot, requests, psutil, python-dotenv). Сервисы на узлах (Home Assistant — aiohttp, Plex, qBittorrent, Ollama, hailo-ollama) Django не используют. Обновлять нечего.
