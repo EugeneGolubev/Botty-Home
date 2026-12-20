@@ -1,13 +1,14 @@
 # Botty Home S16: дайджест новостей. Копируется в config/botty/packages/botty_news.yaml.
 # Обработчик config/botty/news/botty_news.py запускается командой сенсора каждые 10 минут
 # (и кнопкой «Обновить»): разбирает inbox/, архивирует старое, печатает дайджест JSON.
-# Срок на дашборде до архива — --keep-days (решение владельца 2026-12-19: 5 дней).
+# Срок на дашборде до архива — --keep-days (решение владельца 2026-12-19: 5 дней); школа (S19) — 7 дней.
+# Картинки школьных объявлений — config/www/botty-news/img (адрес /local/botty-news/img/, без входа в LAN/tailnet).
 command_line:
   - sensor:
       name: "botty_news"
       unique_id: botty_news
       icon: mdi:newspaper-variant-multiple
-      command: "python3 /config/botty/news/botty_news.py --root /config/botty/news --keep-days 5"
+      command: "python3 /config/botty/news/botty_news.py --root /config/botty/news --keep-days 5 --keep-days-school 7 --www /config/www/botty-news"
       command_timeout: 60
       scan_interval: 600
       unit_of_measurement: "новостей"
@@ -23,6 +24,7 @@ command_line:
         - security
         - ai
         - tech
+        - school
         - other
   # Вкладка «Архив»: заголовки из archive/ за 90 дней по неделям (файл пишет тот же обработчик).
   - sensor:

@@ -8,10 +8,13 @@
   3) хранит свежие новости в state/active.json, старые (keep-days) переносит в archive/ГГГГ-ММ.jsonl;
   4) исходные файлы переносит в processed/ГГГГ-ММ-ДД/, через raw-days удаляет (и rejected/ тоже);
   5) пишет digest.json и печатает его в stdout (для command_line сенсора HA);
-  6) пишет archive_view.json — заголовки архива за 90 дней по неделям (вкладка «Архив»).
+  6) пишет archive_view.json — заголовки архива за 90 дней по неделям (вкладка «Архив»);
+  7) картинки новостей (S19, школа): файлы из inbox/img/, названные в поле images, переносит в --www
+     (config/www/botty-news, адрес /local/botty-news/), через raw-days удаляет.
 
 Только стандартная библиотека Python 3.11+, работает внутри контейнера HA.
 Запуск: python3 botty_news.py --root /config/botty/news [--keep-days 14] [--raw-days 30]
+        [--www /config/www/botty-news] [--keep-days-school 7]
 """
 from __future__ import annotations
 
@@ -29,15 +32,18 @@ from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 FORMAT_VERSION = 1
-CATEGORIES = ("security", "ai", "tech", "other")
+CATEGORIES = ("security", "ai", "tech", "school", "other")
 SEVERITIES = ("critical", "high", "medium", "low")
 SEV_RANK = {s: i for i, s in enumerate(SEVERITIES)}
-SECTIONS = ("ours", "security", "ai", "tech", "other")
+SECTIONS = ("ours", "security", "ai", "tech", "school", "other")
 MAX_TITLE = 160
 MAX_SUMMARY = 600
 MAX_LIST = 10
 MAX_FILE_BYTES = 512 * 1024
 MIN_AGE_SECONDS = 10  # файл, который еще пишется по SMB, не трогаем
+MAX_IMAGES = 8
+IMAGE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}\.(png|jpe?g|gif|webp)$")
+WWW_PREFIX = "/local/botty-news/img/"
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,40}$")
 KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*)\s*:(.*)$")
 TRACKING_PARAMS = re.compile(r"^(utm_.*|fbclid|gclid|mc_cid|mc_eid|ref|ref_src|igshid|yclid)$", re.I)
@@ -207,6 +213,9 @@ def validate(fm: dict, body: str) -> dict:
     if errors:
         raise BlockError("; ".join(errors))
     update = str(fm.get("update", "")).strip().lower() in ("true", "yes", "1", "да")
+    images = fm.get("images") or []
+    images = [images] if isinstance(images, str) else images
+    images = [str(x).strip() for x in images if IMAGE_RE.match(str(x).strip())][:MAX_IMAGES]
     return {
         "title": _clip(title, MAX_TITLE),
         "url": url,
@@ -219,6 +228,7 @@ def validate(fm: dict, body: str) -> dict:
         "published": published or None,
         "summary": _clip(body, MAX_SUMMARY),
         "update": update,
+        "images": images,
     }
 
 
@@ -268,8 +278,11 @@ def _unique_dest(dest_dir: Path, name: str) -> Path:
 
 
 class Store:
-    def __init__(self, root: Path, keep_days: int, raw_days: int, seen_days: int):
+    def __init__(self, root: Path, keep_days: int, raw_days: int, seen_days: int,
+                 www: Path | None = None, keep_days_school: int | None = None):
         self.root = root
+        self.www = www
+        self.keep_days_school = keep_days if keep_days_school is None else keep_days_school
         self.keep_days, self.raw_days, self.seen_days = keep_days, raw_days, seen_days
         for d in ("inbox", "rejected", "processed", "archive", "state"):
             (root / d).mkdir(parents=True, exist_ok=True)
@@ -287,6 +300,7 @@ class Store:
         key = normalize_url(item["url"])
         item_id = hashlib.sha1(key.encode()).hexdigest()[:16]
         is_update = item.pop("update")
+        item["images"] = self._place_images(item.get("images") or [])
         cur = self.active.get(item_id)
         if cur is None and item_id in self.seen and not is_update:
             self.stats["duplicates"] += 1
@@ -301,6 +315,7 @@ class Store:
                 cur["sources"].append(s)
         for f in ("affects", "tags", "cve"):
             cur[f] = list(dict.fromkeys(cur[f] + item[f]))[:MAX_LIST]
+        cur["images"] = list(dict.fromkeys(cur.get("images", []) + item["images"]))[:MAX_IMAGES]
         if is_update:
             for f in ("title", "summary", "severity", "category", "published"):
                 if item.get(f):
@@ -313,6 +328,25 @@ class Store:
             cur["severity"] = item["severity"]  # берём более высокую критичность
         self.stats["merged"] += 1
         return "merged"
+
+    # --- картинки (S19)
+    def _place_images(self, names: list[str]) -> list[str]:
+        """Переносит inbox/img/<name> в www/img/. Возвращает имена, которые там есть."""
+        if self.www is None:
+            return []
+        dest_dir = self.www / "img"
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        out = []
+        for name in names:
+            src, dest = self.root / "inbox" / "img" / name, dest_dir / name
+            if src.is_file() and not dest.exists():
+                shutil.move(str(src), dest)
+                os.utime(dest, None)
+            elif src.is_file():
+                src.unlink()
+            if dest.is_file():
+                out.append(name)
+        return out
 
     # --- обработка inbox
     def process_inbox(self, now: dt.datetime) -> None:
@@ -359,8 +393,11 @@ class Store:
 
     # --- архив и уборка
     def archive_old(self, now: dt.datetime) -> None:
-        limit = now - dt.timedelta(days=self.keep_days)
-        for item_id in [i for i, it in self.active.items() if _parse_iso(it["found_at"]) < limit]:
+        def expired(it: dict) -> bool:
+            days = self.keep_days_school if it.get("category") == "school" else self.keep_days
+            return _parse_iso(it["found_at"]) < now - dt.timedelta(days=days)
+
+        for item_id in [i for i, it in self.active.items() if expired(it)]:
             item = self.active.pop(item_id)
             month = item["found_at"][:7]
             with open(self.root / "archive" / f"{month}.jsonl", "a", encoding="utf-8") as f:
@@ -372,13 +409,23 @@ class Store:
 
     def cleanup_raw(self, now: dt.datetime) -> None:
         limit = now.timestamp() - self.raw_days * 86400
-        for base in (self.root / "processed", self.root / "rejected"):
+        bases = [self.root / "processed", self.root / "rejected", self.root / "inbox" / "img"]
+        if self.www is not None:
+            bases.append(self.www / "img")
+        for base in bases:
+            if not base.exists():
+                continue
             for p in sorted(base.rglob("*"), reverse=True):
                 if p.is_file() and p.stat().st_mtime < limit:
+                    if self.www is not None and base == self.www / "img" and self._image_in_use(p.name):
+                        continue
                     p.unlink()
                     self.stats["deleted_raw"] += 1
                 elif p.is_dir() and not any(p.iterdir()):
                     p.rmdir()
+
+    def _image_in_use(self, name: str) -> bool:
+        return any(name in it.get("images", []) for it in self.active.values())
 
     def save(self) -> None:
         _write_json(self.active_path, list(self.active.values()))
@@ -429,10 +476,14 @@ def _compact(it: dict) -> dict:
     for k in ("severity", "affects", "cve", "updated_at"):
         if it.get(k):
             d[k] = it[k]
+    if it.get("images"):
+        d["images"] = [WWW_PREFIX + n for n in it["images"]]
+    if it.get("category") == "school" and it.get("tags"):
+        d["tags"] = it["tags"]
     return d
 
 
-CAT_ICON = {"security": "🛡️", "ai": "🤖", "tech": "💻", "other": "📰"}
+CAT_ICON = {"security": "🛡️", "ai": "🤖", "tech": "💻", "school": "🏫", "other": "📰"}
 
 
 def archive_view(root: Path, now: dt.datetime, days: int = 90, limit: int = 300,
@@ -487,10 +538,11 @@ def locked(root: Path):
 
 
 def run(root: Path, keep_days=14, raw_days=30, seen_days=90, per_section=30,
-        now: dt.datetime | None = None, archive_days=90, archive_limit=300) -> dict:
+        now: dt.datetime | None = None, archive_days=90, archive_limit=300,
+        www: Path | None = None, keep_days_school: int | None = None) -> dict:
     now = now or _now()
     with locked(root):
-        store = Store(root, keep_days, raw_days, seen_days)
+        store = Store(root, keep_days, raw_days, seen_days, www, keep_days_school)
         store.process_inbox(now)
         store.archive_old(now)
         store.cleanup_raw(now)
@@ -510,10 +562,13 @@ def main(argv=None) -> int:
     ap.add_argument("--per-section", type=int, default=30, help="новостей на раздел в HA")
     ap.add_argument("--archive-days", type=int, default=90, help="за сколько дней заголовки во вкладке «Архив»")
     ap.add_argument("--archive-limit", type=int, default=300, help="максимум заголовков во вкладке «Архив»")
+    ap.add_argument("--www", type=Path, help="куда класть картинки (config/www/botty-news); без него картинки не берутся")
+    ap.add_argument("--keep-days-school", type=int, help="сколько дней школьная новость на дашборде (по умолчанию = --keep-days)")
     ap.add_argument("--quiet", action="store_true", help="не печатать дайджест")
     a = ap.parse_args(argv)
     digest = run(a.root, a.keep_days, a.raw_days, a.seen_days, a.per_section,
-                 archive_days=a.archive_days, archive_limit=a.archive_limit)
+                 archive_days=a.archive_days, archive_limit=a.archive_limit,
+                 www=a.www, keep_days_school=a.keep_days_school)
     if not a.quiet:
         json.dump(digest, sys.stdout, ensure_ascii=False, separators=(",", ":"))
         sys.stdout.write("\n")
