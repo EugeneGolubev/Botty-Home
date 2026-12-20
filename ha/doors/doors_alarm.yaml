@@ -1,0 +1,192 @@
+# Botty Home S20: датчики дверей — «дверь открыта больше минуты» и режим «Охрана».
+# На N01: config/botty/packages/doors_alarm.yaml
+# Перед установкой заменить:
+#   binary_sensor.DOOR_1 / DOOR_2 / DOOR_3  → реальные датчики дверей (ZHA)
+#   notify.mobile_app_PHONE                 → пуш на телефон(ы) (приложение Home Assistant)
+# Новый alarm_control_panel (manual) требует перезапуска HA; остальное — перезагрузка YAML.
+
+# ---------- Режим «Охрана» ----------
+alarm_control_panel:
+  - platform: manual
+    name: Охрана дома
+    unique_id: botty_home_alarm
+    code_arm_required: false          # без PIN: кнопки «Поставить» / «Снять»
+    arming_time: 60                   # 60 с, чтобы выйти и закрыть дверь
+    delay_time: 0                     # сработка — сразу, без задержки на вход
+    trigger_time: 600                 # «тревога» держится 10 мин, потом снова «под охраной»
+    disarm_after_trigger: false
+    armed_home:                       # «Ночь/дома» пока не используем — как away, но без задержки на выход
+      arming_time: 0
+
+group:
+  botty_doors:
+    name: Двери
+    entities:
+      - binary_sensor.DOOR_1
+      - binary_sensor.DOOR_2
+      - binary_sensor.DOOR_3
+
+input_boolean:
+  botty_door_open_alerts:
+    name: Оповещать, если дверь открыта > 1 мин
+    icon: mdi:door-open
+
+script:
+  # Одна точка отправки: пуш на телефоны + уведомление в самом HA.
+  botty_doors_notify:
+    alias: Двери — отправить оповещение
+    mode: queued
+    fields:
+      title: {description: Заголовок}
+      message: {description: Текст}
+      urgent: {description: "true — срочное (пробивает «Не беспокоить» на iPhone, если разрешено)"}
+      tag: {description: Тег, одно и то же оповещение заменяет предыдущее}
+    sequence:
+      - action: persistent_notification.create
+        data:
+          title: "{{ title }}"
+          message: "{{ message }}"
+          notification_id: "{{ tag | default('botty_doors') }}"
+      - action: notify.mobile_app_PHONE
+        continue_on_error: true
+        data:
+          title: "{{ title }}"
+          message: "{{ message }}"
+          data:
+            tag: "{{ tag | default('botty_doors') }}"
+            url: /botty-doors/doors
+            push:
+              interruption-level: "{{ 'time-sensitive' if urgent | default(false) else 'active' }}"
+
+  # Задел под камеру (S20 §5): сюда добавим запись/снимок, когда камера будет в HA.
+  botty_alarm_camera:
+    alias: Охрана — камера (пока пусто)
+    mode: single
+    sequence:
+      - delay: {seconds: 0}
+
+  botty_alarm_arm:
+    alias: Поставить на охрану
+    icon: mdi:shield-lock
+    sequence:
+      - action: alarm_control_panel.alarm_arm_away
+        target: {entity_id: alarm_control_panel.okhrana_doma}
+
+  botty_alarm_disarm:
+    alias: Снять с охраны
+    icon: mdi:shield-off
+    sequence:
+      - action: alarm_control_panel.alarm_disarm
+        target: {entity_id: alarm_control_panel.okhrana_doma}
+
+automation:
+  # 1. Дверь открыта больше минуты (собаки). Напоминание каждые 5 мин, пока не закроют.
+  - id: botty_door_open_too_long
+    alias: Двери — открыта больше минуты
+    mode: parallel
+    max: 10
+    trigger:
+      - trigger: state
+        entity_id: [binary_sensor.DOOR_1, binary_sensor.DOOR_2, binary_sensor.DOOR_3]
+        to: "on"
+        for: {minutes: 1}
+    condition:
+      - condition: state
+        entity_id: input_boolean.botty_door_open_alerts
+        state: "on"
+    variables:
+      door: "{{ trigger.to_state.name }}"
+      tag: "door_open_{{ trigger.entity_id | replace('.', '_') }}"
+    action:
+      - action: script.botty_doors_notify
+        data:
+          title: "🚪 {{ door }} открыта"
+          message: "Открыта уже больше минуты ({{ now().strftime('%H:%M') }})."
+          tag: "{{ tag }}"
+      - repeat:
+          sequence:
+            - wait_for_trigger:
+                - trigger: state
+                  entity_id: "{{ trigger.entity_id }}"
+                  to: "off"
+              timeout: {minutes: 5}
+            - if: "{{ is_state(trigger.entity_id, 'on') }}"
+              then:
+                - action: script.botty_doors_notify
+                  data:
+                    title: "🚪 {{ door }} всё ещё открыта"
+                    message: "Открыта {{ ((now() - trigger.to_state.last_changed).total_seconds() / 60) | round(0) | int }} мин."
+                    tag: "{{ tag }}"
+          until: "{{ is_state(trigger.entity_id, 'off') or repeat.index >= 12 }}"
+      - if: "{{ is_state(trigger.entity_id, 'off') }}"
+        then:
+          - action: script.botty_doors_notify
+            data:
+              title: "✅ {{ door }} закрыта"
+              message: "Закрыли в {{ now().strftime('%H:%M') }}."
+              tag: "{{ tag }}"
+
+  # 2. Под охраной: любая дверь открылась → тревога сразу.
+  - id: botty_alarm_door_trigger
+    alias: Охрана — дверь открыта при охране
+    mode: queued
+    trigger:
+      - trigger: state
+        entity_id: [binary_sensor.DOOR_1, binary_sensor.DOOR_2, binary_sensor.DOOR_3]
+        from: "off"
+        to: "on"
+    condition:
+      - condition: state
+        entity_id: alarm_control_panel.okhrana_doma
+        state: [armed_away, armed_home, triggered]
+    action:
+      - action: alarm_control_panel.alarm_trigger
+        target: {entity_id: alarm_control_panel.okhrana_doma}
+      - action: script.botty_doors_notify
+        data:
+          title: "🚨 Тревога: {{ trigger.to_state.name }}"
+          message: "Дом под охраной, дверь открыта в {{ now().strftime('%H:%M:%S') }}."
+          urgent: true
+          tag: botty_alarm
+      - action: script.turn_on
+        target: {entity_id: script.botty_alarm_camera}
+
+  # 3. Сообщения о смене режима (чтобы видеть, кто поставил/снял).
+  - id: botty_alarm_state_notify
+    alias: Охрана — смена режима
+    mode: queued
+    trigger:
+      - trigger: state
+        entity_id: alarm_control_panel.okhrana_doma
+        to: [armed_away, disarmed]
+    action:
+      - variables:
+          open_doors: >-
+            {{ expand('group.botty_doors') | selectattr('state', 'eq', 'on')
+               | map(attribute='name') | join(', ') }}
+      - action: script.botty_doors_notify
+        data:
+          title: >-
+            {{ '🛡️ Дом под охраной' if trigger.to_state.state == 'armed_away' else '🏠 Охрана снята' }}
+          message: >-
+            {% if trigger.to_state.state == 'armed_away' and open_doors %}Внимание: открыта {{ open_doors }}!{% else %}{{ now().strftime('%H:%M') }}{% endif %}
+          tag: botty_alarm_state
+
+  # 4. При постановке: если дверь уже открыта — предупредить сразу (на этапе «Постановка»).
+  - id: botty_alarm_arming_open_door
+    alias: Охрана — дверь открыта при постановке
+    trigger:
+      - trigger: state
+        entity_id: alarm_control_panel.okhrana_doma
+        to: arming
+    condition:
+      - condition: state
+        entity_id: group.botty_doors
+        state: "on"
+    action:
+      - action: script.botty_doors_notify
+        data:
+          title: "⚠️ Ставлю на охрану, но дверь открыта"
+          message: >-
+            Открыта: {{ expand('group.botty_doors') | selectattr('state', 'eq', 'on') | map(attribute='name') | join(', ') }}. Через минуту охрана включится.
+          tag: botty_alarm_state

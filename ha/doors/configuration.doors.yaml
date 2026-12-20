@@ -1,0 +1,12 @@
+# --- Botty Home S20: дашборд «Двери и охрана» ---
+# Добавить ключ botty-doors в существующий блок lovelace: dashboards: (не создавать второй lovelace:).
+lovelace:
+  dashboards:
+    botty-doors:
+      mode: yaml
+      title: Двери и охрана
+      icon: mdi:shield-home
+      show_in_sidebar: true
+      require_admin: false
+      filename: botty/dashboards/botty_doors.yaml
+# --- /Botty Home S20 ---
