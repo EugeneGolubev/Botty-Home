@@ -9,6 +9,12 @@
 - N01: Plex 1.43.2 → 1.43.6 (уязвимость 1.43.2 и ниже); перед обновлением архив данных Plex на N01 и ПК.
 - Документы: новый [docs/security.md](docs/security.md) (SEC-01…03), TS-012, inventory V02/V13, roadmap B05 (Docker 29.10.2), B06 (Samba).
 
+## ADR-020 (агенты HA: дом и быстрый чат, без ПК) — 2026-12-19
+- Мост: системный промпт с рамками (дом и быстрый чат, отказ на код/дизайн/длинные задачи); Claude `--tools WebSearch` (без WebFetch), Codex `web_search="live"`; вопрос ≤800, история ≤2000, ответ ≤700 символов; лимит 30 запросов в час на провайдера (`BRIDGE_RATE_PER_HOUR`, код `rate`); таймаут 45 с; Claude по умолчанию `haiku`. Тесты: 19 OK.
+- Диспетчер: маршрут `pc` (Ollama на ПК) удален; вопросы не про дом → подписка `DISPATCHER_FALLBACK` (claude). Тесты: 16 OK.
+- N02: мост и диспетчер выкачены 2026-12-19 (бэкапы `.bak-20261219`), проверки S06 §7 пройдены.
+- HA: `rest_command.botty_bridge_ask` timeout 60. Документы: ADR-020, R02/R07, architecture, S05, S06 §7, PROGRESS.
+
 ## S18 (скрыть навсегда, «Мои сайты», новый сборщик — установка) — 2026-12-19
 - berry: обновлены `botty_events.py`, страница, пакет (`shell_command`/`script` `botty_events_hide` и `botty_events_site`), `sites.json`; в allowlist Samba (`[global] hosts allow`) добавлен N02 по решению владельца. N02: сборщик из 089a056.
 

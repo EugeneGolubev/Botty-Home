@@ -9,8 +9,10 @@
 
 Мост не хранит токены подписок: вход делает сам CLI (Codex, Claude на Windows) или
 владелец кладет токен `claude setup-token` в файл CLAUDE_TOKEN_FILE (Linux); мост читает
-его на каждый запрос и передает только процессу claude. CLI запускаются в пустом каталоге, без инструментов,
-с минимальным окружением (без *_API_KEY). Только стандартная библиотека Python.
+его на каждый запрос и передает только процессу claude. CLI запускаются в пустом каталоге, без файлов,
+команд и MCP, только с поиском в интернете, с минимальным окружением (без *_API_KEY).
+Рамки (ADR-020): только дом и быстрый чат; короткий вопрос, короткий ответ, лимит запросов в час.
+Только стандартная библиотека Python.
 
 API (все, кроме /health, с заголовком Authorization: Bearer <BRIDGE_TOKEN>):
   GET  /health
@@ -18,7 +20,7 @@ API (все, кроме /health, с заголовком Authorization: Bearer <
   POST /ask  {"provider": "claude|chatgpt|gemini", "text": "..."}
        -> 200 {"ok": true,  "provider": "...", "answer": "...", "ms": 1234}
        -> 4xx/5xx {"ok": false, "provider": "...", "error": "<код>", "answer": "<фраза для пользователя>"}
-          коды: limit (429), busy (503), timeout (504), cli_error (502), bad_request (400)
+          коды: limit (429), rate (429, лимит моста в час), busy (503), timeout (504), cli_error (502), bad_request (400)
   GET  /v1/models                 (для встроенной интеграции HA llama.cpp)
   POST /v1/chat/completions       (только claude и chatgpt, без stream и tools)
 
@@ -28,8 +30,9 @@ API (все, кроме /health, с заголовком Authorization: Bearer <
   BRIDGE_ALLOW    IP клиентов через запятую (Pi с HA и Pi с диспетчером); 127.0.0.1 разрешен всегда
   BRIDGE_BIND     по умолчанию 0.0.0.0
   BRIDGE_PORT     по умолчанию 8200
-  BRIDGE_TIMEOUT  секунд на один ответ CLI, по умолчанию 90
-  CLAUDE_MODEL    по умолчанию sonnet
+  BRIDGE_TIMEOUT  секунд на один ответ CLI, по умолчанию 45
+  BRIDGE_RATE_PER_HOUR  запросов к одному провайдеру в час, по умолчанию 30 (0 = без лимита)
+  CLAUDE_MODEL    по умолчанию haiku
   CODEX_MODEL     по умолчанию gpt-6-luna
   GEMINI_MODEL    пусто = модель agy по умолчанию
   BRIDGE_PROVIDERS по умолчанию claude,chatgpt,gemini
@@ -59,8 +62,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 log = logging.getLogger("botty-bridge")
 
 MAX_BODY = 64 * 1024
-MAX_PROMPT = 6000          # символов в одном запросе к CLI
-MAX_HISTORY_CHARS = 6000   # история беседы из HA, последние сообщения
+# ADR-020: из HA и диспетчера — только дом и быстрый чат. Длинный вопрос (код, документ) не принимаем.
+MAX_PROMPT = 800           # символов в вопросе пользователя
+MAX_HISTORY_CHARS = 2000   # история беседы из HA, последние сообщения
+MAX_ANSWER = 700           # символов в ответе; длиннее — обрезаем по предложению
+RATE_WINDOW = 3600         # окно лимита запросов, секунд
 QUEUE_WAIT = 5             # секунд ждать, пока провайдер занят предыдущим запросом
 
 NAMES = {"claude": "Claude", "chatgpt": "ChatGPT", "gemini": "Gemini"}
@@ -69,9 +75,13 @@ ALIASES = {"claude": "claude", "клод": "claude", "chatgpt": "chatgpt", "gpt"
 # Gemini не отдается как conversation agent (условия Antigravity: не «inference backend»).
 OPENAI_COMPAT = ("claude", "chatgpt")
 
-SYSTEM_PROMPT = ("Ты отвечаешь владельцу умного дома через голосового ассистента. "
-                 "Отвечай по-русски, кратко (1–4 предложения), простым текстом без markdown, "
-                 "списков и ссылок, если не попросили иначе. Инструментов и доступа к файлам у тебя нет.")
+SYSTEM_PROMPT = ("Ты домашний ассистент умного дома: отвечаешь владельцу через Home Assistant или голосом. "
+                 "Твоя роль — только быстрый бытовой чат: погода, что идет в кино, новости, факты, справка, "
+                 "рецепты, советы по дому, короткие подсчеты. Свежие сведения ищи поиском в интернете. "
+                 "Не берись за программирование, код и скрипты, дизайн, длинные тексты и документы, "
+                 "многошаговые проекты и настройку серверов: на такое вежливо откажи одной фразой и предложи "
+                 "сделать это за компьютером. Отвечай по-русски, кратко (1–4 предложения), простым текстом "
+                 "без markdown, списков и ссылок. Доступа к файлам и командам у тебя нет.")
 
 # Переменные, которые передаются в CLI. Все остальное (в том числе *_API_KEY,
 # ANTHROPIC_BASE_URL и переменные, которые оставляют другие программы) отбрасывается.
@@ -92,6 +102,10 @@ LIMIT_RE = re.compile(r"(usage limit|rate.?limit|limit reached|limit exceeded|qu
 CODEX_DISABLE = ["shell_tool", "unified_exec", "apps", "plugins", "remote_plugin", "browser_use",
                  "browser_use_external", "in_app_browser", "computer_use", "image_generation",
                  "view_image", "sleep_tool"]
+
+
+TOO_LONG = ("Слишком длинный вопрос. Здесь только короткие вопросы и команды дому; "
+            "большие задачи лучше делать за компьютером.")
 
 
 class BridgeError(Exception):
@@ -164,7 +178,9 @@ def build_command(provider: str, prompt: str, cfg: dict, out_file: str) -> tuple
         exe = cfg.get("CLAUDE_BIN") or _claude_exe()
         if not exe:
             raise BridgeError("cli_missing", 502, "Claude Code не найден на хосте моста.")
-        argv = [exe, "-p", "--tools", "", "--strict-mcp-config", "--setting-sources", "",
+        # Из инструментов — только поиск в интернете (ADR-020); WebFetch, файлы и команды выключены.
+        argv = [exe, "-p", "--tools", "WebSearch", "--allowedTools", "WebSearch",
+                "--permission-prompts", "none", "--strict-mcp-config", "--setting-sources", "",
                 "--no-session-persistence", "--output-format", "json",
                 "--model", cfg["CLAUDE_MODEL"], "--system-prompt", SYSTEM_PROMPT]
         return argv, prompt
@@ -175,7 +191,7 @@ def build_command(provider: str, prompt: str, cfg: dict, out_file: str) -> tuple
         argv = [exe, "exec", "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral",
                 "--ignore-user-config", "--ignore-rules", "--color", "never",
                 "-m", cfg["CODEX_MODEL"], "-c", 'model_reasoning_effort="low"',
-                "-c", 'approval_policy="never"', "-c", 'web_search="disabled"']
+                "-c", 'approval_policy="never"', "-c", 'web_search="live"']
         for f in CODEX_DISABLE:
             argv += ["--disable", f]
         argv += ["-o", out_file, "-"]
@@ -225,7 +241,40 @@ def parse_output(provider: str, rc: int, stdout: str, stderr: str, out_file: str
             raise BridgeError("limit", 429, f"Лимит подписки {name} сейчас исчерпан. Попробуйте позже.")
         log.warning("%s cli error rc=%s stderr_tail=%r", provider, rc, stderr[-300:].replace("\n", " | "))
         raise BridgeError("cli_error", 502, f"{name} не ответил: ошибка моста подписок. Подробности в логе моста.")
-    return text
+    return clip_answer(text)
+
+
+def clip_answer(text: str, limit: int = MAX_ANSWER) -> str:
+    """Обрезает длинный ответ по границе предложения (ADR-020)."""
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    end = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "), cut.rfind("\n"))
+    if end >= limit // 2:
+        return cut[:end + 1].rstrip()
+    return cut.rstrip() + "…"
+
+
+class RateLimiter:
+    """Не больше N запросов к провайдеру за окно: подписки общие с работой владельца за ПК."""
+
+    def __init__(self, per_window: int, window: int = RATE_WINDOW, clock=time.monotonic):
+        self.n, self.window, self.clock = per_window, window, clock
+        self.hits: dict[str, list[float]] = {}
+        self.lock = threading.Lock()
+
+    def check(self, provider: str) -> None:
+        if self.n <= 0:
+            return
+        now = self.clock()
+        with self.lock:
+            hits = [t for t in self.hits.get(provider, []) if now - t < self.window]
+            if len(hits) >= self.n:
+                self.hits[provider] = hits
+                raise BridgeError("rate", 429, f"Лимит моста: не больше {self.n} вопросов к "
+                                  f"{NAMES[provider]} в час. Попробуйте позже.")
+            hits.append(now)
+            self.hits[provider] = hits
 
 
 def detect_model(provider: str, stdout: str, stderr: str, cfg: dict) -> str:
@@ -252,9 +301,11 @@ class Runner:
         self.locks = {p: threading.Lock() for p in NAMES}
         self.workdir = cfg["WORKDIR"]
         os.makedirs(self.workdir, exist_ok=True)
+        self.rate = RateLimiter(cfg.get("RATE_PER_HOUR", 30))
 
     def run(self, provider: str, prompt: str) -> str:
         name = NAMES[provider]
+        self.rate.check(provider)
         lock = self.locks[provider]
         if not lock.acquire(timeout=QUEUE_WAIT):
             raise BridgeError("busy", 503, f"{name} еще отвечает на предыдущий вопрос. Повторите через минуту.")
@@ -304,7 +355,9 @@ def history_to_prompt(messages: list) -> str:
             turns.append((role, content))
     if not turns or turns[-1][0] != "user":
         raise BridgeError("bad_request", 400, "Нет вопроса пользователя.")
-    question = turns[-1][1][:MAX_PROMPT]
+    question = turns[-1][1]
+    if len(question) > MAX_PROMPT:
+        raise BridgeError("bad_request", 400, TOO_LONG)
     hist, size = [], 0
     for role, content in reversed(turns[:-1]):
         line = ("Пользователь: " if role == "user" else "Ассистент: ") + content
@@ -402,8 +455,10 @@ def make_handler(cfg: dict, runner: Runner):
                     req = self._body()
                     provider = resolve_provider(req.get("provider"), providers)
                     text = str(req.get("text") or "").strip()
-                    if not text or len(text) > MAX_PROMPT:
-                        raise BridgeError("bad_request", 400, "Пустой или слишком длинный вопрос.")
+                    if not text:
+                        raise BridgeError("bad_request", 400, "Пустой вопрос.")
+                    if len(text) > MAX_PROMPT:
+                        raise BridgeError("bad_request", 400, TOO_LONG)
                     answer = runner.run(provider, "Вопрос: " + text)
                     ms = int((time.monotonic() - t0) * 1000)
                     log.info("ask %s 200 %dms", provider, ms)
@@ -464,9 +519,10 @@ def load_cfg(argv: list[str]) -> dict:
         "BRIDGE_TOKEN": get("BRIDGE_TOKEN"),
         "BIND": get("BRIDGE_BIND", "0.0.0.0"),
         "PORT": int(get("BRIDGE_PORT", "8200")),
-        "TIMEOUT": int(get("BRIDGE_TIMEOUT", "90")),
+        "TIMEOUT": int(get("BRIDGE_TIMEOUT", "45")),
+        "RATE_PER_HOUR": int(get("BRIDGE_RATE_PER_HOUR", "30")),
         "ALLOW": [x.strip() for x in get("BRIDGE_ALLOW").split(",") if x.strip()],
-        "CLAUDE_MODEL": get("CLAUDE_MODEL", "sonnet"),
+        "CLAUDE_MODEL": get("CLAUDE_MODEL", "haiku"),
         "CODEX_MODEL": get("CODEX_MODEL", "gpt-6-luna"),
         "GEMINI_MODEL": get("GEMINI_MODEL"),
         "PROVIDERS": [p for p in (x.strip().lower() for x in get("BRIDGE_PROVIDERS", "claude,chatgpt,gemini").split(","))
