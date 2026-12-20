@@ -27,7 +27,7 @@
 - Новости уходят в архив через 5 дней вместо 14 (`--keep-days 5` в пакете HA, решение владельца); подписи на вкладке «Архив» берут срок из данных.
 
 ## S16 (дайджест новостей) — 2026-12-12
-- Репозиторий: `ha/news/` — обработчик `botty_news.py` + 16 тестов, пакет HA, дашборд «Новости», `configuration.news.yaml`, инструкция для агентов `AGENTS-NEWS.md`; S16, ADR-019, roadmap, inventory V13.
+- Репозиторий: `ha/news/` — обработчик `botty_news.py` + 16 тестов, пакет HA, дашборд «Новости», `configuration.news.yaml`, инструкция для агентов `AGENTS-NEWS.md`; S16, ADR-019, roadmap, inventory V14.
 - N01: `config/botty/news/` (root, кроме `inbox/` и `rejected/`), пакет и дашборд в `config/botty/`, `lovelace` + `recorder` в `configuration.yaml`, шара `[botty-news]` в `smb.conf`, HA перезапущен. Бэкапы `~/botty-backups/*.20261212-120[56]-pre-news`.
 - Вкладка «Архив» на дашборде «Новости»: `archive_view.json`, сенсор `sensor.botty_news_archive` (исключен из recorder), 18 тестов.
 
