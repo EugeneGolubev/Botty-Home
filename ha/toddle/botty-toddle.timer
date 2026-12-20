@@ -1,0 +1,11 @@
+# Каждый час с 07:05 до 22:05: картинки в письмах по подписанным ссылкам, забираем их, пока ссылки живы.
+[Unit]
+Description=Botty Home Toddle mail collector (hourly, daytime)
+
+[Timer]
+OnCalendar=*-*-* 07..22:05
+RandomizedDelaySec=120
+Persistent=true
+
+[Install]
+WantedBy=timers.target

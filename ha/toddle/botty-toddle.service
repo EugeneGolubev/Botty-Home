@@ -1,0 +1,29 @@
+# Botty Home S19: письма Toddle → дайджест новостей HA. Ставится install-toddle.sh, запускается botty-toddle.timer.
+[Unit]
+Description=Botty Home Toddle mail collector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=botty
+Group=botty
+Environment=HOME=/var/lib/botty
+Environment=PATH=/var/lib/botty/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=LANG=C.UTF-8
+ExecStart=/usr/bin/python3 /opt/botty-toddle/botty_toddle_mail.py --config /etc/botty-toddle/toddle.env
+TimeoutStartSec=30min
+Nice=10
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/botty
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryMax=1G
