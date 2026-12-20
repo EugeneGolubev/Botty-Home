@@ -1,0 +1,30 @@
+# Botty Home S18: сборщик афиши на N02. %i = задание или группа из runs.json (all, weekly, lodz).
+# Устанавливается install-collector.sh; запускается таймерами botty-events-*.timer.
+[Unit]
+Description=Botty Home events collector (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=botty
+Group=botty
+Environment=HOME=/var/lib/botty
+Environment=PATH=/var/lib/botty/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=LANG=C.UTF-8
+ExecStart=/usr/bin/python3 /opt/botty-events/botty_events_collect.py --config /etc/botty-events/events.env --run %i
+TimeoutStartSec=2h
+Nice=10
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/botty
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryMax=1G

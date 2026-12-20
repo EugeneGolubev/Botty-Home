@@ -1,0 +1,46 @@
+{
+  "runs": [
+    {
+      "id": "lodz-kino",
+      "group": "lodz",
+      "days": 35,
+      "max": 15,
+      "task": "Кино в Лодзи: премьеры польского проката в этот период (city = Łódź, venue = «кинотеатры Лодзи»), плюс спецпоказы, кинофестивали и ретроспективы в Kino Charlie, Bodo, EC1, Helios, Cinema City Manufaktura, Multikino. Источники: filmweb.pl/premiere, ekino-tv.pl, repertuary kin w Łodzi, kinocharlie.pl, ec1lodz.pl. category = cinema, дата = день премьеры или показа."
+    },
+    {
+      "id": "lodz-scena",
+      "group": "lodz",
+      "days": 35,
+      "max": 35,
+      "task": "Концерты, театр, стендап, оперетта и балет в Лодзи: Atlas Arena, Wytwórnia, Scenografia, DOM, Filharmonia Łódzka, Teatr Wielki, Teatr Muzyczny, Teatr Jaracza, Teatr Nowy, Teatr Powszechny, Klub Wytwórnia, Fabryka Sztuki, Montownia, Klub Dekompresja, Stand-up kluby. Источники: atlasarena.pl, ebilet.pl/miasto/lodz, goingapp.pl, biletyna.pl, kupbilecik.pl, uml.lodz.pl/kalendarz-wydarzen, kulturalna.lodz.pl. Особенно важны ближайшие выходные и 2 недели."
+    },
+    {
+      "id": "lodz-rodzina",
+      "group": "lodz",
+      "days": 35,
+      "max": 35,
+      "task": "Лодзь для семьи и на выходные: выставки и музеи (MS Sztuki, Muzeum Miasta Łodzi, Centralne Muzeum Włókiennictwa, EC1 Centrum Nauki, Muzeum Kinematografii, Księży Młyn), Orientarium и зоопарк, события для детей (spektakle dla dzieci, warsztaty, Teatr Pinokio, Teatr Arlekin), ярмарки и выставки в Expo Łódź и Atlas Arena (targi, giełdy kolekcjonerskie, giełda minerałów, targi gier, militaria), гастро- и уличные фестивали, катки, мастер-классы, спорт для зрителей (ŁKS, Widzew). Источники: uml.lodz.pl, lodz.travel, expo-lodz.pl, ec1lodz.pl, dzieciwlodzi.pl, kulturalna.lodz.pl, facebook-события площадок."
+    },
+    {
+      "id": "expo-pl",
+      "group": "weekly",
+      "days": 180,
+      "max": 45,
+      "task": "Польша: выставки, ярмарки, конвенты, гельды и фестивали для посетителей по темам: IT и домашняя электроника, компьютерные игры, настольные игры, оружие и стрельба, ножи, туризм и outdoor, рыбалка, минералы и камни, DIY и мейкеры, наука, авто и мото, фантастика/комиксы/косплей, другие хобби. Площадки: Expo Łódź, Ptak Warsaw Expo, EXPO XXI, MTP Poznań, Targi Kielce, Expo Silesia, Międzynarodowe Centrum Kongresowe Katowice, EXPO Kraków, AmberExpo Gdańsk, Hala Stulecia Wrocław, Arena Gliwice. Включай повторяющиеся события: giełdy minerałów (Łódź, Kraków, Warszawa), giełdy staroci i militariów, konwenty planszówkowe (Pionek, Gratislavia, Planszówki na Narodowym), zloty, Poznań Game Arena, Warsaw Comic Con, Pyrkon, Rybomania, Targi Broni i Militariów."
+    },
+    {
+      "id": "expo-near",
+      "group": "weekly",
+      "days": 180,
+      "max": 30,
+      "task": "Германия, Чехия, Словакия, Австрия (и близкие к Польше города): выставки и конвенты для посетителей по тем же темам: игры и настолки (SPIEL Essen, gamescom, Spielemesse), оружие, охота и outdoor (IWA, Jagd & Hund, Hohe Jagd), ножи (Messermacher-Messe, Blade Show), минералы (Mineralientage München, Mineralienbörsen Dresden/Leipzig/Prag), туризм и путешествия (f.re.e München, Reisemesse Dresden, Holiday World Praha, ITF Slovakiatour, Ferien-Messe Wien), DIY и мейкеры (Maker Faire), электроника и IT (IFA), фантастика и комиксы (Comic Con Prague/Vienna/Berlin), авто и мото. Города: Berlin, Leipzig, Dresden, Nürnberg, Essen, Köln, München, Praha, Brno, Ostrava, Bratislava, Wien."
+    },
+    {
+      "id": "big",
+      "group": "weekly",
+      "days": 180,
+      "max": 35,
+      "task": "Крупные концерты и музыкальные фестивали известных исполнителей, большие шоу и события для детей и семей (ледовые шоу, мюзиклы, научные фестивали, Disney/Cirque du Soleil и подобные) в Польше (сначала Лодзь, Варшава, Краков, Вроцлав, Познань, Катовице, Гданьск) и в ближних городах соседних стран (Berlin, Dresden, Leipzig, Praha, Wien, Bratislava). Источники: ticketmaster.pl, ebilet.pl, goingapp.pl, eventim.de, ticketportal.cz, oeticket.com, сайты арен (PGE Narodowy, Tauron Arena Kraków, Atlas Arena, Spodek, Ergo Arena, Uber Arena Berlin, O2 Arena Praha, Wiener Stadthalle)."
+    }
+  ]
+}
