@@ -1,0 +1,110 @@
+# Botty Home S18: афиша событий. Копируется в config/botty/packages/botty_events.yaml.
+# Обработчик config/botty/events/botty_events.py раз в 10 минут разбирает inbox/,
+# убирает прошедшее и пишет config/www/botty-events/events.json для страницы афиши.
+command_line:
+  - sensor:
+      name: "botty_events"
+      unique_id: botty_events
+      icon: mdi:calendar-star
+      command: "python3 /config/botty/events/botty_events.py --root /config/botty/events --www /config/www/botty-events"
+      command_timeout: 60
+      scan_interval: 600
+      unit_of_measurement: "событий"
+      value_template: "{{ value_json.total }}"
+      json_attributes:
+        - updated
+        - last_added
+        - stale
+        - counts
+        - lodz_week
+        - new
+        - inbox_waiting
+        - rejected_now
+        - rejected_files
+        - rejected_count
+        - agents
+        - next_lodz
+        - error
+        - hidden_count
+
+# Кнопка «Скрыть» на странице афиши вызывает script.botty_events_hide (op: hide или unhide).
+# shell_command с шаблоном запускается без shell; id проверяет сам botty_events.py (12 символов 0-9a-f).
+shell_command:
+  botty_events_hide: "python3 /config/botty/events/botty_events.py --root /config/botty/events --www /config/www/botty-events --{{ op }} {{ event_id }}"
+  # Сайты, которые сборщик обязательно смотрит (раздел «Мои сайты» на странице). Адрес проверяет botty_events.py.
+  botty_events_site: "python3 /config/botty/events/botty_events.py --root /config/botty/events --www /config/www/botty-events --{{ op }}-site {{ url }} --scope {{ scope }}"
+
+script:
+  botty_events_refresh:
+    alias: "Обновить афишу"
+    icon: mdi:refresh
+    mode: single
+    sequence:
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.botty_events
+
+  botty_events_hide:
+    alias: "Афиша: скрыть или вернуть событие"
+    icon: mdi:eye-off
+    mode: queued
+    fields:
+      event_id:
+        description: "id события из events.json"
+        required: true
+        example: "0123456789ab"
+        selector:
+          text:
+      op:
+        description: "hide — скрыть навсегда, unhide — вернуть"
+        default: hide
+        selector:
+          select:
+            options: [hide, unhide]
+    sequence:
+      - action: shell_command.botty_events_hide
+        data:
+          event_id: "{{ event_id | string | regex_replace('[^0-9a-f]', '') }}"
+          op: "{{ 'unhide' if op | default('hide') == 'unhide' else 'hide' }}"
+        response_variable: res
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.botty_events
+      - stop: ""
+        response_variable: res
+
+  botty_events_site:
+    alias: "Афиша: добавить или убрать сайт"
+    icon: mdi:web-plus
+    mode: queued
+    fields:
+      url:
+        description: "адрес сайта или страницы-афиши"
+        required: true
+        example: "https://expo-lodz.pl/kalendarz"
+        selector:
+          text:
+      op:
+        description: "add — добавить, remove — убрать"
+        default: add
+        selector:
+          select:
+            options: [add, remove]
+      scope:
+        description: "all — все задания, lodz — задания Лодзи, weekly — выставки и концерты"
+        default: all
+        selector:
+          select:
+            options: [all, lodz, weekly]
+    sequence:
+      - action: shell_command.botty_events_site
+        data:
+          url: "{{ url | string | regex_replace('[^A-Za-z0-9._~:/?#@!$&()*+,;=%-]', '') }}"
+          op: "{{ 'remove' if op | default('add') == 'remove' else 'add' }}"
+          scope: "{{ scope if scope | default('all') in ['all', 'lodz', 'weekly'] else 'all' }}"
+        response_variable: res
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.botty_events
+      - stop: ""
+        response_variable: res
