@@ -1,5 +1,9 @@
 # История изменений
 
+## S17 (удаленный запуск компонентов ПК) — 2026-12-19
+- ПК: botty-status 1.1 с действиями из `status.json`, `actions\ollama-stop.ps1`; «Выгрузить всё» (stack-power AllOff) больше не останавливает Botty Status.
+- N01 (HA): пакет `pc_control.yaml` (WoL + действия ПК), секция «Управление ПК» на дашборде «Состояние», проверки Claude и пульта; `secrets.yaml` 600. Бэкапы `~/botty-backups/20261219-s17/`. Подробно — [S17 §8](docs/stages/S17.md).
+
 ## Docker на N01 (B05) — 2026-12-20
 - N01: Docker Engine 29.5.3 → 29.10.2, containerd 2.4.3, Compose 5.8.1, Buildx 0.39.1; перед обновлением архив конфига HA. Все контейнеры поднялись, HA и бот проверены.
 - Документы: security.md (SEC-04), roadmap B05 — выполнен, PROGRESS, inventory N01.

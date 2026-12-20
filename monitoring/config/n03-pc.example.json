@@ -9,6 +9,24 @@
   "warn": {"disk_pct": 90, "mem_pct": 90, "gpu_temp_c": 83},
   "checks": [
     {"name": "ollama", "type": "http", "url": "http://127.0.0.1:11434/api/version", "json_field": "version"},
-    {"name": "ollama_model", "type": "http", "url": "http://127.0.0.1:11434/api/ps", "json_field": "models.0.name", "empty_detail": "модель не загружена"}
-  ]
+    {"name": "ollama_model", "type": "http", "url": "http://127.0.0.1:11434/api/ps", "json_field": "models.0.name", "empty_detail": "модель не загружена"},
+    {"name": "claude", "type": "process", "image": "claude.exe"},
+    {"name": "launcher", "type": "tcp", "host": "127.0.0.1", "port": 8765}
+  ],
+  "action_log": "%USERPROFILE%\\botty-status\\actions.log",
+  "actions": {
+    "ollama_start": {"title": "Запустить Ollama", "cmd": ["schtasks", "/run", "/tn", "Botty Ollama"], "timeout": 20},
+    "ollama_stop": {"title": "Выгрузить Ollama", "timeout": 60, "hide_window": true,
+      "cmd": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "%USERPROFILE%\\botty-status\\actions\\ollama-stop.ps1"]},
+    "launcher_start": {"title": "Запустить «Botty пульт»", "detached": true,
+      "cmd": ["%LOCALAPPDATA%\\Programs\\Python\\Launcher\\pyw.exe", "-3", "<Local LLM>\\launcher\\server.py"], "cwd": "<Local LLM>"},
+    "claude_start": {"title": "Запустить Claude", "detached": true,
+      "cmd": ["explorer.exe", "shell:AppsFolder\\<AUMID Claude из Get-StartApps>"]},
+    "stack_up": {"title": "Включить всё (Local LLM)", "detached": true, "hide_window": true, "min_interval_s": 120,
+      "cmd": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "<Local LLM>\\open-webui\\tools\\stack-power.ps1", "-Mode", "AllOn"]},
+    "stack_down": {"title": "Выгрузить всё (Local LLM)", "detached": true, "hide_window": true, "min_interval_s": 120,
+      "cmd": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "<Local LLM>\\open-webui\\tools\\stack-power.ps1", "-Mode", "AllOff"]},
+    "pc_sleep": {"title": "Усыпить ПК", "detached": true, "hide_window": true, "min_interval_s": 60,
+      "cmd": ["powershell", "-NoProfile", "-Command", "Start-Sleep 5; Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Application]::SetSuspendState('Suspend', $false, $false)"]}
+  }
 }
