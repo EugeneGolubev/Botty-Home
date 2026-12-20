@@ -1,0 +1,12 @@
+# Полный сбор раз в неделю: понедельник 05:30 (все задания).
+[Unit]
+Description=Botty Home events: weekly full collection
+
+[Timer]
+OnCalendar=Mon *-*-* 05:30:00
+RandomizedDelaySec=20min
+Persistent=true
+Unit=botty-events@all.service
+
+[Install]
+WantedBy=timers.target

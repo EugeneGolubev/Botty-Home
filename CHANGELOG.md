@@ -15,6 +15,28 @@
 - N02: мост и диспетчер выкачены 2026-12-19 (бэкапы `.bak-20261219`), проверки S06 §7 пройдены.
 - HA: `rest_command.botty_bridge_ask` timeout 60. Документы: ADR-020, R02/R07, architecture, S05, S06 §7, PROGRESS.
 
+## S18 (скрыть навсегда, «Мои сайты», новый сборщик — установка) — 2026-12-19
+- berry: обновлены `botty_events.py`, страница, пакет (`shell_command`/`script` `botty_events_hide` и `botty_events_site`), `sites.json`; в allowlist Samba (`[global] hosts allow`) добавлен N02 по решению владельца. N02: сборщик из 089a056.
+
+## S18 (афиша событий, установка) — 2026-12-19
+- berry: `config/botty/events/`, `config/www/botty-events/`, пакет и дашборд «Афиша», `lovelace`/`recorder` в `configuration.yaml`, шара `[botty-events]` в `smb.conf`; HA перезапущен. Бэкапы `~/botty-backups/*.20261219-1501-pre-events`.
+- N02: smbclient, `/opt/botty-events/`, `/etc/botty-events/events.env`, `botty-events@.service`, таймеры `botty-events-weekly`, `botty-events-lodz`.
+
+## S18 (афиша событий, код) — 2026-12-19
+- `ha/events/`: формат для агентов, сборщик для N02 (systemd-таймеры, установщик), обработчик для HA, страница афиши, пакет и дашборд; тесты. Документы: S18, ADR-021, roadmap, PROGRESS. На устройствах пока ничего не менялось.
+
+## Безопасность: проверка Django — 2026-12-12
+- Повод: релизы Django 6.1.4 / 6.0.11 / 5.2.20 от 2026-12-02 (7 CVE, в т.ч. CVE-2026-124827 «Django4Shell» — запись файла/RCE через GeoDjango `RasterField`, CVE-2026-132092 — SQL-инъекция в лукапах `range`/`in`).
+- Итог: **не затронуто.** Django нет ни в этом репозитории (код bridge/dispatcher/monitoring — только стандартная библиотека Python и zigpy/zhaquirks для quirk), ни в TelegramBotOnSteroids (`requirements.txt`: python-telegram-bot, requests, psutil, python-dotenv). Сервисы на узлах (Home Assistant — aiohttp, Plex, qBittorrent, Ollama, hailo-ollama) Django не используют. Обновлять нечего.
+
+## S16 (срок до архива) — 2026-12-19
+- Новости уходят в архив через 5 дней вместо 14 (`--keep-days 5` в пакете HA, решение владельца); подписи на вкладке «Архив» берут срок из данных.
+
+## S16 (дайджест новостей) — 2026-12-12
+- Репозиторий: `ha/news/` — обработчик `botty_news.py` + 16 тестов, пакет HA, дашборд «Новости», `configuration.news.yaml`, инструкция для агентов `AGENTS-NEWS.md`; S16, ADR-019, roadmap, inventory V13.
+- N01: `config/botty/news/` (root, кроме `inbox/` и `rejected/`), пакет и дашборд в `config/botty/`, `lovelace` + `recorder` в `configuration.yaml`, шара `[botty-news]` в `smb.conf`, HA перезапущен. Бэкапы `~/botty-backups/*.20261212-120[56]-pre-news`.
+- Вкладка «Архив» на дашборде «Новости»: `archive_view.json`, сенсор `sensor.botty_news_archive` (исключен из recorder), 18 тестов.
+
 ## S15 (перезагрузка роутера) — 2026-12-09
 - N01 (HA): свой ZHA quirk `config/custom_zha_quirks/sonoff_s60_inching.py` (inching для SONOFF S60ZBTPF), `zha: custom_quirks_path` в `configuration.yaml`; пакет `router_reboot.yaml` (скрипт `botty_router_reboot`); секция «Роутер и розетки S60» на дашборде «Состояние». Бэкапы в `~/botty-backups`. Авто-включение проверено владельцем на S60 #1.
 

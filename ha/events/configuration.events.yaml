@@ -1,0 +1,18 @@
+# --- Botty Home S18: афиша событий ---
+# Слить с существующими ключами configuration.yaml (lovelace:, recorder: — по одному разу на файл).
+# packages уже подключены в S12: homeassistant: packages: !include_dir_named botty/packages
+lovelace:
+  dashboards:
+    botty-events:
+      mode: yaml
+      title: Афиша
+      icon: mdi:calendar-star
+      show_in_sidebar: true
+      require_admin: false
+      filename: botty/dashboards/botty_events.yaml
+
+recorder:
+  exclude:
+    entities:
+      - sensor.botty_events
+# --- /Botty Home S18 ---

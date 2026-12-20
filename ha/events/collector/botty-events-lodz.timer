@@ -1,0 +1,12 @@
+# Лодзь перед выходными: четверг 05:30 (только задание lodz).
+[Unit]
+Description=Botty Home events: Lodz before the weekend
+
+[Timer]
+OnCalendar=Thu *-*-* 05:30:00
+RandomizedDelaySec=20min
+Persistent=true
+Unit=botty-events@lodz.service
+
+[Install]
+WantedBy=timers.target
