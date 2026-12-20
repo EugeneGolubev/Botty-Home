@@ -1,0 +1,70 @@
+# Botty Home S18: дашборд «Афиша» (/botty-events). Копируется в config/botty/dashboards/botty_events.yaml.
+# Вкладка «Афиша» — страница /local/botty-events/index.html (карточки, картинки, фильтры) на весь экран.
+# Вкладка «Сбор» — служебная: когда обновлялось, кто прислал, ошибки.
+title: Афиша
+views:
+  - title: Афиша
+    path: afisha
+    icon: mdi:calendar-star
+    panel: true
+    cards:
+      - type: iframe
+        # ?v= — сброс кэша браузера: менять при каждом обновлении index.html
+        url: /local/botty-events/index.html?v=2026121903
+        aspect_ratio: 100%
+  - title: Сбор
+    path: status
+    icon: mdi:cog-sync-outline
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: markdown
+            content: >-
+              {% set s = 'sensor.botty_events' %}
+              {% set c = state_attr(s, 'counts') or {} %}
+              ## 🎟️ Афиша: {{ states(s) }} событий
+
+              Лодзь **{{ c.get('lodz', 0) }}** · Польша **{{ c.get('pl', 0) }}** · соседние страны **{{ c.get('abroad', 0) }}**
+              · в Лодзи на 7 дней **{{ state_attr(s, 'lodz_week') or 0 }}** · новых за неделю **{{ state_attr(s, 'new') or 0 }}**
+
+              Проверено: {{ (state_attr(s, 'updated') or '—')[:16] | replace('T', ' ') }}
+              · новые данные: {{ (state_attr(s, 'last_added') or 'еще не было')[:16] | replace('T', ' ') }}
+              {% if state_attr(s, 'stale') %}
+
+              ⚠️ **Новых событий не было больше 9 дней.** Проверить сборщик на N02:
+              `journalctl -u 'botty-events@*' -n 50`{% endif %}
+              {% if state_attr(s, 'error') %}
+
+              ❌ Ошибка обработчика: `{{ state_attr(s, 'error') }}`{% endif %}
+              {% if state_attr(s, 'inbox_waiting') %}
+
+              ⏳ В inbox ждут обработки: {{ state_attr(s, 'inbox_waiting') }}{% endif %}
+          - type: button
+            name: Обновить сейчас
+            icon: mdi:refresh
+            tap_action:
+              action: perform-action
+              perform_action: script.botty_events_refresh
+      - type: markdown
+        title: Источники
+        content: >-
+          {% set a = state_attr('sensor.botty_events', 'agents') or {} %}
+          {% if a %}| Агент | Последний файл | Событий |
+
+          |---|---|---|
+          {% for name, v in a.items() | sort(attribute='1.last_file', reverse=true) %}
+          | {{ name }} | {{ v.last_file[:16] | replace('T', ' ') }} | {{ v.events }} |
+          {% endfor %}{% else %}Пока ничего не приходило. Сборщик на N02 запускается по понедельникам и четвергам в 05:30.{% endif %}
+
+
+          Файлы агентов: `\\berry\botty-events\inbox\` · формат: `AGENTS-EVENTS.md` в корне шары.
+      - type: markdown
+        title: Отклоненные файлы
+        content: >-
+          {% set r = state_attr('sensor.botty_events', 'rejected_files') or [] %}
+          {% if r %}Всего: {{ state_attr('sensor.botty_events', 'rejected_count') }}. Причины — файлы
+          `*.reason.txt` рядом, в `\\berry\botty-events\rejected\`.
+
+          {% for f in r %}- `{{ f }}`
+
+          {% endfor %}{% else %}Нет ✅{% endif %}
