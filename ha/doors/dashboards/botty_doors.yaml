@@ -1,5 +1,5 @@
 # Botty Home S20: дашборд «Двери и охрана» (YAML-режим, файл в git). Только встроенные карточки.
-# Перед установкой заменить binary_sensor.DOOR_1..3 на реальные датчики.
+# Перед установкой заменить binary_sensor.outside_doorewelink_snzb_04p..3 на реальные датчики.
 title: Двери и охрана
 views:
   - title: Двери
@@ -47,20 +47,20 @@ views:
             heading: Двери
             icon: mdi:door
           - type: tile
-            entity: binary_sensor.DOOR_1
+            entity: binary_sensor.outside_doorewelink_snzb_04p
             state_content: [state, last_changed]
             grid_options: {columns: full}
           - type: tile
-            entity: binary_sensor.DOOR_2
+            entity: binary_sensor.side_door_ewelink_snzb_04p
             state_content: [state, last_changed]
             grid_options: {columns: full}
           - type: tile
-            entity: binary_sensor.DOOR_3
+            entity: binary_sensor.terrace_door_ewelink_snzb_04p
             state_content: [state, last_changed]
             grid_options: {columns: full}
           - type: tile
-            entity: input_boolean.botty_door_open_alerts
-            name: Оповещать, если открыта > 1 мин
+            entity: input_boolean.botty_door_open_mute
+            name: Не оповещать о долго открытой двери
             grid_options: {columns: full}
       - type: grid
         cards:
@@ -71,8 +71,8 @@ views:
             target:
               entity_id:
                 - alarm_control_panel.okhrana_doma
-                - binary_sensor.DOOR_1
-                - binary_sensor.DOOR_2
-                - binary_sensor.DOOR_3
+                - binary_sensor.outside_doorewelink_snzb_04p
+                - binary_sensor.side_door_ewelink_snzb_04p
+                - binary_sensor.terrace_door_ewelink_snzb_04p
             hours_to_show: 48
             grid_options: {columns: full}

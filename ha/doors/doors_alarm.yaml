@@ -1,9 +1,17 @@
 # Botty Home S20: датчики дверей — «дверь открыта больше минуты» и режим «Охрана».
-# На N01: config/botty/packages/doors_alarm.yaml
-# Перед установкой заменить:
-#   binary_sensor.DOOR_1 / DOOR_2 / DOOR_3  → реальные датчики дверей (ZHA)
-#   notify.mobile_app_PHONE                 → пуш на телефон(ы) (приложение Home Assistant)
+# На berry: config/botty/packages/doors_alarm.yaml
+# Установлено на berry 2026-12-20: датчики Sonoff SNZB-04P (ZHA), пуш на 2 устройства (в репо имена заменены на PHONE и TABLET, на berry стоят реальные notify.mobile_app_<устройство>).
 # Новый alarm_control_panel (manual) требует перезапуска HA; остальное — перезагрузка YAML.
+
+# Понятные имена дверей (у ZHA-сущностей имени нет, показывалось имя устройства).
+homeassistant:
+  customize:
+    binary_sensor.outside_doorewelink_snzb_04p:
+      friendly_name: Наружная дверь (кухня)
+    binary_sensor.side_door_ewelink_snzb_04p:
+      friendly_name: Боковая дверь (гостиная)
+    binary_sensor.terrace_door_ewelink_snzb_04p:
+      friendly_name: Дверь на террасу
 
 # ---------- Режим «Охрана» ----------
 alarm_control_panel:
@@ -22,14 +30,16 @@ group:
   botty_doors:
     name: Двери
     entities:
-      - binary_sensor.DOOR_1
-      - binary_sensor.DOOR_2
-      - binary_sensor.DOOR_3
+      - binary_sensor.outside_doorewelink_snzb_04p
+      - binary_sensor.side_door_ewelink_snzb_04p
+      - binary_sensor.terrace_door_ewelink_snzb_04p
 
+# Выключатель «не беспокоить»: по умолчанию выключен = оповещения работают
+# (новый input_boolean стартует в off, а последнее состояние HA восстанавливает).
 input_boolean:
-  botty_door_open_alerts:
-    name: Оповещать, если дверь открыта > 1 мин
-    icon: mdi:door-open
+  botty_door_open_mute:
+    name: Не оповещать о долго открытой двери
+    icon: mdi:bell-off
 
 script:
   # Одна точка отправки: пуш на телефоны + уведомление в самом HA.
@@ -40,7 +50,7 @@ script:
       title: {description: Заголовок}
       message: {description: Текст}
       urgent: {description: "true — срочное (пробивает «Не беспокоить» на iPhone, если разрешено)"}
-      tag: {description: Тег, одно и то же оповещение заменяет предыдущее}
+      tag: {description: "Тег: одно и то же оповещение заменяет предыдущее"}
     sequence:
       - action: persistent_notification.create
         data:
@@ -48,6 +58,16 @@ script:
           message: "{{ message }}"
           notification_id: "{{ tag | default('botty_doors') }}"
       - action: notify.mobile_app_PHONE
+        continue_on_error: true
+        data:
+          title: "{{ title }}"
+          message: "{{ message }}"
+          data:
+            tag: "{{ tag | default('botty_doors') }}"
+            url: /botty-doors/doors
+            push:
+              interruption-level: "{{ 'time-sensitive' if urgent | default(false) else 'active' }}"
+      - action: notify.mobile_app_TABLET
         continue_on_error: true
         data:
           title: "{{ title }}"
@@ -87,13 +107,13 @@ automation:
     max: 10
     trigger:
       - trigger: state
-        entity_id: [binary_sensor.DOOR_1, binary_sensor.DOOR_2, binary_sensor.DOOR_3]
+        entity_id: [binary_sensor.outside_doorewelink_snzb_04p, binary_sensor.side_door_ewelink_snzb_04p, binary_sensor.terrace_door_ewelink_snzb_04p]
         to: "on"
         for: {minutes: 1}
     condition:
       - condition: state
-        entity_id: input_boolean.botty_door_open_alerts
-        state: "on"
+        entity_id: input_boolean.botty_door_open_mute
+        state: "off"
     variables:
       door: "{{ trigger.to_state.name }}"
       tag: "door_open_{{ trigger.entity_id | replace('.', '_') }}"
@@ -105,10 +125,7 @@ automation:
           tag: "{{ tag }}"
       - repeat:
           sequence:
-            - wait_for_trigger:
-                - trigger: state
-                  entity_id: "{{ trigger.entity_id }}"
-                  to: "off"
+            - wait_template: "{{ is_state(trigger.entity_id, 'off') }}"
               timeout: {minutes: 5}
             - if: "{{ is_state(trigger.entity_id, 'on') }}"
               then:
@@ -132,7 +149,7 @@ automation:
     mode: queued
     trigger:
       - trigger: state
-        entity_id: [binary_sensor.DOOR_1, binary_sensor.DOOR_2, binary_sensor.DOOR_3]
+        entity_id: [binary_sensor.outside_doorewelink_snzb_04p, binary_sensor.side_door_ewelink_snzb_04p, binary_sensor.terrace_door_ewelink_snzb_04p]
         from: "off"
         to: "on"
     condition:
@@ -159,6 +176,7 @@ automation:
       - trigger: state
         entity_id: alarm_control_panel.okhrana_doma
         to: [armed_away, disarmed]
+        not_from: [unavailable, unknown]
     action:
       - variables:
           open_doors: >-
