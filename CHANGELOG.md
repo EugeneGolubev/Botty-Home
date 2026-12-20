@@ -1,5 +1,14 @@
 # История изменений
 
+## Docker на N01 (B05) — 2026-12-20
+- N01: Docker Engine 29.5.3 → 29.10.2, containerd 2.4.3, Compose 5.8.1, Buildx 0.39.1; перед обновлением архив конфига HA. Все контейнеры поднялись, HA и бот проверены.
+- Документы: security.md (SEC-04), roadmap B05 — выполнен, PROGRESS, inventory N01.
+
+## Безопасность N01 (Samba, Plex) — 2026-12-19
+- N01: Samba — временный allowlist клиентов в `smb.conf` (смягчено, не исправлено: CVE-2026-120972, CVE-2026-125632, фикса для Bookworm нет); N02 добавляется в список задачей S18 по решению владельца.
+- N01: Plex 1.43.2 → 1.43.6 (уязвимость 1.43.2 и ниже); перед обновлением архив данных Plex на N01 и ПК.
+- Документы: новый [docs/security.md](docs/security.md) (SEC-01…03), TS-012, inventory V02/V13, roadmap B05 (Docker 29.10.2), B06 (Samba).
+
 ## S15 (перезагрузка роутера) — 2026-12-09
 - N01 (HA): свой ZHA quirk `config/custom_zha_quirks/sonoff_s60_inching.py` (inching для SONOFF S60ZBTPF), `zha: custom_quirks_path` в `configuration.yaml`; пакет `router_reboot.yaml` (скрипт `botty_router_reboot`); секция «Роутер и розетки S60» на дашборде «Состояние». Бэкапы в `~/botty-backups`. Авто-включение проверено владельцем на S60 #1.
 
