@@ -1,5 +1,9 @@
 # История изменений
 
+## S20 (двери и охрана, установка) — 2026-12-20
+- berry: `config/botty/packages/doors_alarm.yaml`, `config/botty/dashboards/botty_doors.yaml`, ключ `botty-doors` в `lovelace: dashboards:` `configuration.yaml`; HA перезапущен. Бэкап `~/botty-backups/configuration.yaml.20261220-1657-pre-doors`.
+- Исправлено в черновике пакета: запятая в описании поля скрипта валила check_config; `wait_for_trigger` с шаблоном в `entity_id` заменен на `wait_template`; `input_boolean` «оповещать» (новый стартует выключенным) заменен на «Не оповещать»; понятные имена дверей через `customize`; уведомление о смене режима не срабатывает после рестарта (`not_from`).
+
 ## Docker на N01 (B05) — 2026-12-20
 - N01: Docker Engine 29.5.3 → 29.10.2, containerd 2.4.3, Compose 5.8.1, Buildx 0.39.1; перед обновлением архив конфига HA. Все контейнеры поднялись, HA и бот проверены.
 - Документы: security.md (SEC-04), roadmap B05 — выполнен, PROGRESS, inventory N01.

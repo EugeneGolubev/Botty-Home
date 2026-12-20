@@ -1,0 +1,78 @@
+# Botty Home S20: дашборд «Двери и охрана» (YAML-режим, файл в git). Только встроенные карточки.
+# Перед установкой заменить binary_sensor.outside_doorewelink_snzb_04p..3 на реальные датчики.
+title: Двери и охрана
+views:
+  - title: Двери
+    path: doors
+    icon: mdi:shield-home
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Охрана
+            icon: mdi:shield-home
+          - type: tile
+            entity: alarm_control_panel.okhrana_doma
+            name: Охрана дома
+            grid_options: {columns: full}
+          - type: button
+            entity: script.botty_alarm_arm
+            name: Поставить на охрану
+            icon: mdi:shield-lock
+            tap_action:
+              action: perform-action
+              perform_action: script.botty_alarm_arm
+            grid_options: {columns: 6, rows: 2}
+          - type: button
+            entity: script.botty_alarm_disarm
+            name: Снять с охраны
+            icon: mdi:shield-off
+            tap_action:
+              action: perform-action
+              perform_action: script.botty_alarm_disarm
+            grid_options: {columns: 6, rows: 2}
+          - type: markdown
+            text_only: true
+            content: >-
+              {% set s = states('alarm_control_panel.okhrana_doma') %}
+              {{ {'disarmed':'🏠 Сейчас: снята — двери открываем спокойно.',
+                  'arming':'⏳ Ставлю на охрану: минута, чтобы выйти.',
+                  'armed_away':'🛡️ Под охраной: любая дверь — сразу оповещение.',
+                  'triggered':'🚨 ТРЕВОГА! Снимите охрану, если это свои.'}.get(s, s) }}
+      - type: grid
+        cards:
+          - type: heading
+            heading: Двери
+            icon: mdi:door
+          - type: tile
+            entity: binary_sensor.outside_doorewelink_snzb_04p
+            state_content: [state, last_changed]
+            grid_options: {columns: full}
+          - type: tile
+            entity: binary_sensor.side_door_ewelink_snzb_04p
+            state_content: [state, last_changed]
+            grid_options: {columns: full}
+          - type: tile
+            entity: binary_sensor.terrace_door_ewelink_snzb_04p
+            state_content: [state, last_changed]
+            grid_options: {columns: full}
+          - type: tile
+            entity: input_boolean.botty_door_open_mute
+            name: Не оповещать о долго открытой двери
+            grid_options: {columns: full}
+      - type: grid
+        cards:
+          - type: heading
+            heading: Журнал
+            icon: mdi:history
+          - type: logbook
+            target:
+              entity_id:
+                - alarm_control_panel.okhrana_doma
+                - binary_sensor.outside_doorewelink_snzb_04p
+                - binary_sensor.side_door_ewelink_snzb_04p
+                - binary_sensor.terrace_door_ewelink_snzb_04p
+            hours_to_show: 48
+            grid_options: {columns: full}
