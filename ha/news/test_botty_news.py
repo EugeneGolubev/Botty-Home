@@ -218,5 +218,57 @@ class PipelineTests(Base):
         self.assertEqual(json.loads(buf.getvalue())["total"], 1)
 
 
+SCHOOL = """---
+title: Substitutions list - 17.12.2026
+url: https://web.toddleapp.com/parent?locationContext=abc&source=email
+category: school
+source: toddle
+published: 2026-12-16
+tags: [announcement, year-3]
+images: [aaa111.png, bbb222.png, ../evil.png]
+---
+Замены на 17.12: у Year 3 вместо английского — математика.
+"""
+
+
+class SchoolImagesTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.www = self.root / "www"
+        img = self.root / "inbox" / "img"
+        img.mkdir()
+        for n in ("aaa111.png", "bbb222.png"):
+            (img / n).write_bytes(b"\x89PNG")
+
+    def test_school_section_and_images_moved(self):
+        self.put("s.md", SCHOOL)
+        d = self.run_at(www=self.www)
+        self.assertEqual(d["counts"]["school"], 1)
+        it = d["school"][0]
+        self.assertEqual(it["images"], ["/local/botty-news/img/aaa111.png", "/local/botty-news/img/bbb222.png"])
+        self.assertIn("year-3", it["tags"])
+        self.assertTrue((self.www / "img" / "aaa111.png").exists())
+        self.assertFalse((self.root / "inbox" / "img" / "aaa111.png").exists())
+
+    def test_without_www_images_ignored(self):
+        self.put("s.md", SCHOOL)
+        d = self.run_at()
+        self.assertNotIn("images", d["school"][0])
+
+    def test_school_keep_days_and_image_cleanup(self):
+        self.put("s.md", SCHOOL)
+        self.run_at(www=self.www, keep_days=5, keep_days_school=7, raw_days=6)
+        d = self.run_at(now=NOW + dt.timedelta(days=6), www=self.www, keep_days=5, keep_days_school=7, raw_days=6)
+        self.assertEqual(d["counts"]["school"], 1)  # 6 дней < 7
+        for p in (self.www / "img").iterdir():  # картинки старые, но новость жива — не удаляем
+            t = NOW.timestamp() - 10 * 86400
+            os.utime(p, (t, t))
+        self.run_at(now=NOW + dt.timedelta(days=6), www=self.www, keep_days=5, keep_days_school=7, raw_days=6)
+        self.assertTrue((self.www / "img" / "aaa111.png").exists())
+        d = self.run_at(now=NOW + dt.timedelta(days=8), www=self.www, keep_days=5, keep_days_school=7, raw_days=6)
+        self.assertEqual(d["counts"]["school"], 0)
+        self.assertFalse((self.www / "img" / "aaa111.png").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

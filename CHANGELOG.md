@@ -9,6 +9,10 @@
 - N01: 12 пакетов Samba 4.17.12 deb12u4 → deb12u5 (DLA-5016-1); `smb.conf` и allowlist не менялись, бэкап в `~/botty-backups/20261230-1240-samba-deb12u5-upgrade`.
 - Документы: security.md (SEC-01), roadmap B06 — выполнен, inventory V13, TS-012, PROGRESS.
 
+## S19 (школьные новости Toddle, код) — 2026-12-20
+- `ha/toddle/`: сборщик писем Toddle для N02 (IMAP только чтение, картинки, пересказ `claude -p`), systemd-сервис и таймер, установщик, пример настроек, 6 тестов.
+- `ha/news/`: категория `school`, поле `images` (картинки в `config/www/botty-news/img`), `--www`, `--keep-days-school`; секция «Школа» на дашборде; 21 тест. Документы: S19, ADR-022, roadmap, PROGRESS. На устройствах пока ничего не менялось.
+
 ## S20 (двери и охрана, установка) — 2026-12-20
 - berry: `config/botty/packages/doors_alarm.yaml`, `config/botty/dashboards/botty_doors.yaml`, ключ `botty-doors` в `lovelace: dashboards:` `configuration.yaml`; HA перезапущен. Бэкап `~/botty-backups/configuration.yaml.20261220-1657-pre-doors`.
 - Исправлено в черновике пакета: запятая в описании поля скрипта валила check_config; `wait_for_trigger` с шаблоном в `entity_id` заменен на `wait_template`; `input_boolean` «оповещать» (новый стартует выключенным) заменен на «Не оповещать»; понятные имена дверей через `customize`; уведомление о смене режима не срабатывает после рестарта (`not_from`).
