@@ -9,7 +9,7 @@ rest_command:
       Authorization: !secret botty_bridge_auth
     content_type: "application/json; charset=utf-8"
     payload: '{{ {"provider": provider, "text": text} | to_json }}'
-    timeout: 100
+    timeout: 60
 
 intent_script:
   BottyAskSubscription:
