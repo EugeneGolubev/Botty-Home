@@ -81,11 +81,48 @@ class Helpers(unittest.TestCase):
         self.assertEqual(b.parse_output("claude", 0, json.dumps({"result": " Париж. "}), "", ""), "Париж.")
         self.assertEqual(b.parse_output("gemini", 0, json.dumps({"status": "SUCCESS", "response": "Да\n"}), "", ""), "Да")
 
-    def test_claude_argv_has_no_tools(self):
-        argv, stdin = b.build_command("claude", "Вопрос: x", {"CLAUDE_MODEL": "sonnet"}, "o") if b._claude_exe() \
-            else (["x", "--tools", ""], "Вопрос: x")
-        i = argv.index("--tools")
-        self.assertEqual(argv[i + 1], "")
+    def test_claude_argv_only_websearch(self):
+        argv, stdin = b.build_command("claude", "Вопрос: x", {"CLAUDE_MODEL": "haiku", "CLAUDE_BIN": "claude"}, "o")
+        self.assertEqual(argv[argv.index("--tools") + 1], "WebSearch")
+        self.assertEqual(argv[argv.index("--allowedTools") + 1], "WebSearch")
+        self.assertEqual(argv[argv.index("--permission-prompts") + 1], "none")
+        self.assertIn("--strict-mcp-config", argv)
+        self.assertNotIn("WebFetch", " ".join(argv))
+        self.assertIn("программирование", argv[argv.index("--system-prompt") + 1])
+        self.assertEqual(stdin, "Вопрос: x")
+
+    def test_codex_argv_read_only_with_search(self):
+        argv, stdin = b.build_command("chatgpt", "Вопрос: x", {"CODEX_MODEL": "m", "CODEX_BIN": "codex"}, "o")
+        self.assertEqual(argv[argv.index("--sandbox") + 1], "read-only")
+        self.assertIn('web_search="live"', argv)
+        self.assertIn("shell_tool", argv)
+        self.assertTrue(stdin.startswith(b.SYSTEM_PROMPT))
+
+    def test_history_rejects_long_question(self):
+        with self.assertRaises(b.BridgeError) as c:
+            b.history_to_prompt([{"role": "user", "content": "x" * (b.MAX_PROMPT + 1)}])
+        self.assertEqual(c.exception.status, 400)
+
+    def test_clip_answer(self):
+        self.assertEqual(b.clip_answer("Коротко."), "Коротко.")
+        long = ("Первое предложение довольно длинное. " * 30).strip()
+        out = b.clip_answer(long, 100)
+        self.assertLessEqual(len(out), 100)
+        self.assertTrue(out.endswith("."))
+        self.assertTrue(b.clip_answer("а" * 200, 100).endswith("…"))
+
+    def test_rate_limiter(self):
+        now = [0.0]
+        r = b.RateLimiter(2, window=3600, clock=lambda: now[0])
+        r.check("claude")
+        r.check("claude")
+        r.check("chatgpt")
+        with self.assertRaises(b.BridgeError) as c:
+            r.check("claude")
+        self.assertEqual((c.exception.status, c.exception.code), (429, "rate"))
+        now[0] = 3601
+        r.check("claude")
+        b.RateLimiter(0).check("claude")
 
 
 class Http(unittest.TestCase):
@@ -123,6 +160,12 @@ class Http(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual(data["answer"], "ответ claude")
         self.assertEqual(self.runner.calls[0][1], "Вопрос: столица Франции?")
+
+    def test_ask_too_long(self):
+        code, body = self.req("/ask", {"provider": "claude", "text": "x" * (b.MAX_PROMPT + 1)})
+        self.assertEqual(code, 400)
+        self.assertIn("компьютером", body["answer"])
+        self.assertEqual(self.runner.calls, [])
 
     def test_ask_error_has_phrase(self):
         self.runner.fail = b.BridgeError("limit", 429, "Лимит подписки Claude сейчас исчерпан.")

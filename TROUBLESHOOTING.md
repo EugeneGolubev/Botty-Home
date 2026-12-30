@@ -110,7 +110,7 @@
 - Поисковые ключи: smb hosts allow denied, Samba allowlist, AI-pie share access denied, smbclient NT_STATUS.
 - Диагностика: на N01 `testparm -s --parameter-name='hosts allow'` и `journalctl -u smbd` / `/var/log/samba/` — отказ по адресу клиента.
 - Решение: только с согласия владельца — добавить адрес клиента в `hosts allow`, `testparm`, `sudo smbcontrol smbd reload-config`, проверить доступ с клиента. 2026-12-19 владелец решил добавить N02; изменение делает задача S18. Без DHCP-резервации адрес клиента может смениться — тогда снова отказ.
-- Не делать: не снимать allowlist, пока Samba не обновлена (это временная защита от уязвимостей).
+- Не делать: не снимать allowlist без решения владельца. Samba обновлена 2026-12-30 (deb12u5), но allowlist оставлен как дополнительная защита, поэтому ограничение действует.
 - Связи: SEC-01, S18, inventory V13.
 
 ## Шаблон записи TS-000 (не инцидент)

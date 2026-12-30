@@ -3,15 +3,15 @@
 
 Маленький HTTP-сервис без внешних зависимостей (только стандартная библиотека).
 Порядок маршрутизации запроса:
-  1. явная просьба к подписке («спроси Claude …») -> мост подписок на ПК (S06);
+  1. явная просьба к подписке («спроси Claude / ChatGPT …») -> мост подписок (S06);
   2. локальные шаблоны: приветствие, спасибо, время, дата, день недели, арифметика;
   3. Home Assistant conversation API (встроенные интенты HA, только exposed entities);
-  4. остальное -> LLM на ПК (S05, Ollama, модель botty-pc), история в пределах conversation_id.
+  4. остальное (быстрый вопрос) -> подписка по умолчанию через мост (ADR-020; ПК в схеме больше нет).
 
 API:
   GET  /health                       -> {"ok": true}
   POST /ask  {"text": "...", "conversation_id": "..."}  (Authorization: Bearer <DISPATCHER_TOKEN>)
-       -> {"answer": "...", "route": "template|ha|pc|cloud", "conversation_id": "..."}
+       -> {"answer": "...", "route": "template|ha|cloud", "conversation_id": "..."}
 
 Настройки (переменные окружения, файл вне git):
   DISPATCHER_TOKEN  обязательный токен клиентов (Telegram-бот и т.п.)
@@ -22,8 +22,7 @@ API:
   HA_AGENT_ID       по умолчанию conversation.home_assistant
   BRIDGE_URL        мост подписок, на N02 http://127.0.0.1:8200 (S06, ADR-016)
   BRIDGE_TOKEN      токен моста
-  PC_URL            Ollama на ПК, например http://<ПК>:11434 (S05); пусто — понятный отказ
-  PC_MODEL          модель Ollama, по умолчанию botty-pc (псевдоним, меняется на ПК)
+  DISPATCHER_FALLBACK  подписка для вопросов не про дом: claude (по умолчанию) или chatgpt
   TZ                часовой пояс для времени и даты (как у системы)
 
 Лог: только маршрут, код и длительность, без текста запросов.
@@ -37,9 +36,7 @@ import logging
 import os
 import re
 import socket
-import threading
 import time
-import uuid
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -54,23 +51,10 @@ WEEKDAYS = ["понедельник", "вторник", "среда", "четв�
 MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля",
           "августа", "сентября", "октября", "ноября", "декабря"]
 
-PC_UNAVAILABLE = ("Это вопрос для большой модели на ПК, а она не настроена в диспетчере (нет PC_URL). "
-                  "Команды дому, время, дату и простые подсчеты я умею.")
-PC_DOWN = ("ПК выключен или на нем не запущена Ollama, поэтому большая модель сейчас не ответит. "
-           "Команды дому, время, дату и простые подсчеты я умею; подписку можно спросить явно: «спроси Claude …».")
-PC_CONNECT_TIMEOUT = 3   # R04: выключенный ПК -> ответ за секунды, не зависание
-PC_TIMEOUT = 120         # генерация, включая загрузку модели после простоя
-PC_KEEP_ALIVE = "5m"     # R05: модель выгружается после простоя
-PC_HISTORY_TURNS = 10    # R12: история в пределах разговора
-PC_HISTORY_TTL = 3600
-PC_SYSTEM = ("Ты домашний ассистент «ПК» на локальной модели. Отвечай по-русски, кратко и простым текстом "
-             "без Markdown и эмодзи: ответ могут озвучить или прочитать в Telegram. Устройствами дома ты не "
-             "управляешь — этим занимается Home Assistant; если просят управлять, скажи сформулировать команду "
-             "проще, например «включи свет на кухне».")
 CLOUD_UNAVAILABLE = "Подписки пока не настроены в диспетчере (нет BRIDGE_URL / BRIDGE_TOKEN)."
 BRIDGE_DOWN = "Мост подписок недоступен: он не запущен или нет связи. Подписки сейчас не отвечают."
 BRIDGE_CONNECT_TIMEOUT = 3
-BRIDGE_TIMEOUT = 100
+BRIDGE_TIMEOUT = 55      # мост ждет CLI 45 с (ADR-020) + запас
 HA_UNAVAILABLE = "Home Assistant сейчас недоступен, команду выполнить не могу."
 
 # HA отвечает этим кодом, когда запрос не про дом -> идем дальше по цепочке.
@@ -260,7 +244,7 @@ def ask_ha(text: str, conversation_id: str | None, cfg: dict) -> tuple[str | Non
         if code in HA_NOT_MINE:
             return None, None
         # «Почему небо голубое? Ответь в двух предложениях» HA принимает за команду с несуществующей
-        # областью («Отсутствует объект …»). Если в тексте нет слов про устройства — это вопрос для ПК (S05).
+        # областью («Отсутствует объект …»). Если в тексте нет слов про устройства — это вопрос для подписки.
         if code == "no_valid_targets" and not _looks_like_device(text):
             return None, None
     speech = ((resp.get("speech") or {}).get("plain") or {}).get("speech") or ""
@@ -268,7 +252,7 @@ def ask_ha(text: str, conversation_id: str | None, cfg: dict) -> tuple[str | Non
 
 
 def ask_bridge(provider: str, text: str, cfg: dict) -> str:
-    """Мост подписок на ПК (S06, ADR-013/015). Ответ всегда из поля answer."""
+    """Мост подписок на N02 (S06, ADR-013/016). Ответ всегда из поля answer."""
     url, token = cfg.get("BRIDGE_URL"), cfg.get("BRIDGE_TOKEN")
     if not url or not token:
         return CLOUD_UNAVAILABLE
@@ -297,46 +281,6 @@ def ask_bridge(provider: str, text: str, cfg: dict) -> str:
     return str(data.get("answer") or BRIDGE_DOWN)
 
 
-_pc_hist: dict[str, tuple[float, list]] = {}
-_pc_lock = threading.Lock()
-
-
-def ask_pc(text: str, conversation_id: str | None, cfg: dict) -> tuple[str, str | None]:
-    """LLM на ПК через Ollama /api/chat (S05, ADR-017). Возвращает (ответ, conversation_id)."""
-    url = cfg.get("PC_URL")
-    if not url:
-        return PC_UNAVAILABLE, conversation_id
-    cid = conversation_id or uuid.uuid4().hex
-    u = urllib.parse.urlsplit(url)
-    try:
-        socket.create_connection((u.hostname, u.port or 80), timeout=PC_CONNECT_TIMEOUT).close()
-    except OSError:
-        return PC_DOWN, cid
-    now = time.time()
-    with _pc_lock:
-        for k in [k for k, (t, _) in _pc_hist.items() if now - t > PC_HISTORY_TTL]:
-            del _pc_hist[k]
-        hist = list(_pc_hist.get(cid, (now, []))[1])
-    msgs = [{"role": "system", "content": PC_SYSTEM}] + hist + [{"role": "user", "content": text}]
-    body = {"model": cfg.get("PC_MODEL") or "botty-pc", "messages": msgs, "stream": False,
-            "think": False, "keep_alive": PC_KEEP_ALIVE}
-    req = urllib.request.Request(url.rstrip("/") + "/api/chat", data=json.dumps(body).encode(),
-                                 headers={"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=PC_TIMEOUT) as r:
-            data = json.load(r)
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
-        log.warning("pc error: %s", type(e).__name__)
-        return PC_DOWN, cid
-    answer = str(((data.get("message") or {}).get("content") or "")).strip()
-    if not answer:
-        return PC_DOWN, cid
-    with _pc_lock:
-        hist += [{"role": "user", "content": text}, {"role": "assistant", "content": answer}]
-        _pc_hist[cid] = (now, hist[-2 * PC_HISTORY_TURNS:])
-    return answer, cid
-
-
 def route(text: str, conversation_id: str | None, cfg: dict) -> dict:
     cloud = parse_cloud(text)
     if cloud:
@@ -352,8 +296,10 @@ def route(text: str, conversation_id: str | None, cfg: dict) -> dict:
         log.warning("ha unavailable: %s", e)
         if _looks_like_device(text):
             return {"route": "ha", "answer": HA_UNAVAILABLE, "conversation_id": conversation_id}
-    ans, cid = ask_pc(text, conversation_id, cfg)
-    return {"route": "pc", "answer": ans, "conversation_id": cid}
+    provider = cfg.get("DISPATCHER_FALLBACK") or "claude"
+    if provider not in _PROVIDERS:
+        provider = "claude"
+    return {"route": "cloud", "answer": ask_bridge(provider, text, cfg), "conversation_id": conversation_id}
 
 
 _DEVICE_HINT = re.compile(r"\b(включи|выключи|погаси|зажги|открой|закрой|поставь|сделай|убавь|прибавь|свет|розетк|лампа|чайник|шторы|температур|влажност)")
@@ -417,7 +363,7 @@ def make_handler(cfg: dict):
 
 def load_cfg() -> dict:
     keys = ["DISPATCHER_TOKEN", "DISPATCHER_BIND", "DISPATCHER_PORT", "HA_URL", "HA_TOKEN", "HA_AGENT_ID",
-            "BRIDGE_URL", "BRIDGE_TOKEN", "PC_URL", "PC_MODEL"]
+            "BRIDGE_URL", "BRIDGE_TOKEN", "DISPATCHER_FALLBACK"]
     cfg = {k: os.environ.get(k, "").strip() for k in keys}
     if len(cfg["DISPATCHER_TOKEN"]) < 24:
         raise SystemExit("DISPATCHER_TOKEN не задан или короче 24 символов")
