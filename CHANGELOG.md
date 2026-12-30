@@ -1,5 +1,9 @@
 # История изменений
 
+## Системные пакеты на N01 — 2026-12-30
+- N01: обновлено 249 пакетов, добавлено 7 (ядро 6.12.119); нужна перезагрузка. `rpi-eeprom` отложен apt. Бэкап `~/botty-backups/20261230-1251-apt-full-upgrade`.
+- Документы: security.md (SEC-05), PROGRESS.
+
 ## Samba на N01 (B06) — 2026-12-30
 - N01: 12 пакетов Samba 4.17.12 deb12u4 → deb12u5 (DLA-5016-1); `smb.conf` и allowlist не менялись, бэкап в `~/botty-backups/20261230-1240-samba-deb12u5-upgrade`.
 - Документы: security.md (SEC-01), roadmap B06 — выполнен, inventory V13, TS-012, PROGRESS.
