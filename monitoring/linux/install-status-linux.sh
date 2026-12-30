@@ -1,7 +1,7 @@
 #!/bin/sh
 # Установка агента состояния на Linux-узел (S12). Из каталога monitoring/:
-#   sudo sh linux/install-status-linux.sh --config config/<узел>.example.json --allow "<IP N01>,<IP N01 Wi-Fi>"
-#   sudo sh linux/install-status-linux.sh --config config/n01-berry.example.json --local --docker     # на N01 (рядом с HA)
+#   sudo sh linux/install-status-linux.sh --config config/<узел>.example.json --allow "<IP berry>,<IP berry Wi-Fi>"
+#   sudo sh linux/install-status-linux.sh --config config/n01-berry.example.json --local --docker     # на berry (рядом с HA)
 # --allow  : адреса, которым открыт TCP 8300 (nftables + список в конфиге агента);
 # --local  : агент слушает только 127.0.0.1, правила брандмауэра не нужны;
 # --docker : таймер снимка состояния контейнеров (агент не получает доступ к docker.sock).
