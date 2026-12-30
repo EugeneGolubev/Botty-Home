@@ -26,8 +26,8 @@ if (-not (Test-Path $envFile)) {
         "BRIDGE_TOKEN=$token",
         "BRIDGE_ALLOW=$Allow",
         "BRIDGE_PORT=$Port",
-        "BRIDGE_TIMEOUT=90",
-        "CLAUDE_MODEL=sonnet",
+        "BRIDGE_TIMEOUT=45",
+        "CLAUDE_MODEL=haiku",
         "CODEX_MODEL=gpt-6-luna",
         "GEMINI_MODEL=",
         "BRIDGE_PROVIDERS=claude,chatgpt"

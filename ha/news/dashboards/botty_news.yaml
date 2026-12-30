@@ -32,7 +32,7 @@ views:
               {%- set a = states.sensor.botty_news.attributes if states.sensor.botty_news else {} %}
               {%- set c = a.get('counts', {}) %}
               Обновлено: **{{ as_timestamp(a.updated) | timestamp_custom('%d.%m %H:%M') if a.get('updated') else '—' }}**
-              Касается нас: **{{ c.get('ours', 0) }}** · уязвимости: **{{ c.get('security', 0) }}** · AI: **{{ c.get('ai', 0) }}** · технологии: **{{ c.get('tech', 0) }}** · прочее: **{{ c.get('other', 0) }}**
+              Касается нас: **{{ c.get('ours', 0) }}** · уязвимости: **{{ c.get('security', 0) }}** · AI: **{{ c.get('ai', 0) }}** · технологии: **{{ c.get('tech', 0) }}** · школа: **{{ c.get('school', 0) }}** · прочее: **{{ c.get('other', 0) }}**
               {%- if a.get('inbox_waiting') %}
               Ждут обработки во входящих: {{ a.inbox_waiting }}
               {%- endif %}
@@ -118,6 +118,26 @@ views:
       - type: grid
         cards:
           - type: heading
+            heading: Школа
+            icon: mdi:school-outline
+          - type: markdown
+            text_only: true
+            content: |
+              {%- set items = state_attr('sensor.botty_news', 'school') or [] %}
+              {%- for i in items %}
+              🏫 **[{{ i.title | replace('[', '(') | replace(']', ')') }}]({{ i.url }})**{{ ' 🔁' if i.get('updated_at') }}
+              <small>{{ i.date }}{{ (' · ' ~ i.tags | reject('in', ['announcement']) | join(', ')) if i.get('tags') }}</small>
+              {{ i.summary }}
+              {%- for img in i.get('images', []) %}
+              [![]({{ img }})]({{ img }})
+              {%- endfor %}
+
+              {% else %}
+              _Пока пусто. Письма Toddle забирает сборщик на N02 раз в день (S19)._
+              {% endfor %}
+      - type: grid
+        cards:
+          - type: heading
             heading: Прочее
             icon: mdi:newspaper
           - type: markdown
@@ -145,7 +165,7 @@ views:
           {%- set a = states.sensor.botty_news_archive.attributes if states.sensor.botty_news_archive else {} %}
           {%- set total = states('sensor.botty_news_archive') | int(0) %}
           ## Архив за {{ a.get('days', 90) }} дней: {{ total }}
-          <small>Новости старше {{ a.get('keep_days', 5) }} дн. 🛡️ уязвимости · 🤖 AI · 💻 технологии · 📰 прочее.{{ (' Показаны последние ' ~ a.shown ~ '; полный архив — папка archive/ в шаре botty-news.') if a.get('shown', 0) < total }}</small>
+          <small>Новости старше {{ a.get('keep_days', 5) }} дн. 🛡️ уязвимости · 🤖 AI · 💻 технологии · 🏫 школа · 📰 прочее.{{ (' Показаны последние ' ~ a.shown ~ '; полный архив — папка archive/ в шаре botty-news.') if a.get('shown', 0) < total }}</small>
           {% for w in a.get('weeks', []) %}
           ### {{ w.w }} · {{ w.n }}
           {%- for i in w['items'] %}

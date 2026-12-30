@@ -1,17 +1,40 @@
 # История изменений
 
-## S17 (удаленный запуск компонентов ПК) — 2026-12-19
-- ПК: botty-status 1.1 с действиями из `status.json`, `actions\ollama-stop.ps1`; «Выгрузить всё» (stack-power AllOff) больше не останавливает Botty Status.
-- N01 (HA): пакет `pc_control.yaml` (WoL + действия ПК), секция «Управление ПК» на дашборде «Состояние», проверки Claude и пульта; `secrets.yaml` 600. Бэкапы `~/botty-backups/20261219-s17/`. Подробно — [S17 §8](docs/stages/S17.md).
+## Системные пакеты на N01 — 2026-12-30
+- N01: обновлено 249 пакетов, добавлено 7 (ядро 6.12.119), узел перезагружен. `rpi-eeprom` отложен apt. Бэкап `~/botty-backups/20261230-1251-apt-full-upgrade`.
+- N01: из `/etc/fstab` по решению владельца убрана запись давно отключенного внешнего диска S (2025 г.); из-за нее система при запуске 90 с ждала диск. Бэкап `~/botty-backups/fstab.20261230-1304-pre-disk-s`. Перезагрузка с новым fstab еще не проверялась (`findmnt --verify` без ошибок).
+- Документы: security.md (SEC-05), PROGRESS.
+
+## Samba на N01 (B06) — 2026-12-30
+- N01: 12 пакетов Samba 4.17.12 deb12u4 → deb12u5 (DLA-5016-1); `smb.conf` и allowlist не менялись, бэкап в `~/botty-backups/20261230-1240-samba-deb12u5-upgrade`.
+- Документы: security.md (SEC-01), roadmap B06 — выполнен, inventory V13, TS-012, PROGRESS.
+
+## S19 (школьные новости Toddle, код) — 2026-12-20
+- `ha/toddle/`: сборщик писем Toddle для N02 (IMAP только чтение, картинки, пересказ `claude -p`), systemd-сервис и таймер, установщик, пример настроек, 6 тестов.
+- `ha/news/`: категория `school`, поле `images` (картинки в `config/www/botty-news/img`), `--www`, `--keep-days-school`; секция «Школа» на дашборде; 21 тест. Документы: S19, ADR-022, roadmap, PROGRESS. На устройствах пока ничего не менялось.
+
+## S20 (двери и охрана, установка) — 2026-12-20
+- berry: `config/botty/packages/doors_alarm.yaml`, `config/botty/dashboards/botty_doors.yaml`, ключ `botty-doors` в `lovelace: dashboards:` `configuration.yaml`; HA перезапущен. Бэкап `~/botty-backups/configuration.yaml.20261220-1657-pre-doors`.
+- Исправлено в черновике пакета: запятая в описании поля скрипта валила check_config; `wait_for_trigger` с шаблоном в `entity_id` заменен на `wait_template`; `input_boolean` «оповещать» (новый стартует выключенным) заменен на «Не оповещать»; понятные имена дверей через `customize`; уведомление о смене режима не срабатывает после рестарта (`not_from`).
 
 ## Docker на N01 (B05) — 2026-12-20
 - N01: Docker Engine 29.5.3 → 29.10.2, containerd 2.4.3, Compose 5.8.1, Buildx 0.39.1; перед обновлением архив конфига HA. Все контейнеры поднялись, HA и бот проверены.
 - Документы: security.md (SEC-04), roadmap B05 — выполнен, PROGRESS, inventory N01.
 
+## S17 (удаленный запуск компонентов ПК) — 2026-12-19
+- ПК: botty-status 1.1 с действиями из `status.json`, `actions\ollama-stop.ps1`; «Выгрузить всё» (stack-power AllOff) больше не останавливает Botty Status.
+- N01 (HA): пакет `pc_control.yaml` (WoL + действия ПК), секция «Управление ПК» на дашборде «Состояние», проверки Claude и пульта; `secrets.yaml` 600. Бэкапы `~/botty-backups/20261219-s17/`. Подробно — [S17 §8](docs/stages/S17.md).
+
 ## Безопасность N01 (Samba, Plex) — 2026-12-19
 - N01: Samba — временный allowlist клиентов в `smb.conf` (смягчено, не исправлено: CVE-2026-120972, CVE-2026-125632, фикса для Bookworm нет); N02 добавляется в список задачей S18 по решению владельца.
 - N01: Plex 1.43.2 → 1.43.6 (уязвимость 1.43.2 и ниже); перед обновлением архив данных Plex на N01 и ПК.
 - Документы: новый [docs/security.md](docs/security.md) (SEC-01…03), TS-012, inventory V02/V13, roadmap B05 (Docker 29.10.2), B06 (Samba).
+
+## ADR-020 (агенты HA: дом и быстрый чат, без ПК) — 2026-12-19
+- Мост: системный промпт с рамками (дом и быстрый чат, отказ на код/дизайн/длинные задачи); Claude `--tools WebSearch` (без WebFetch), Codex `web_search="live"`; вопрос ≤800, история ≤2000, ответ ≤700 символов; лимит 30 запросов в час на провайдера (`BRIDGE_RATE_PER_HOUR`, код `rate`); таймаут 45 с; Claude по умолчанию `haiku`. Тесты: 19 OK.
+- Диспетчер: маршрут `pc` (Ollama на ПК) удален; вопросы не про дом → подписка `DISPATCHER_FALLBACK` (claude). Тесты: 16 OK.
+- N02: мост и диспетчер выкачены 2026-12-19 (бэкапы `.bak-20261219`), проверки S06 §7 пройдены.
+- HA: `rest_command.botty_bridge_ask` timeout 60. Документы: ADR-020, R02/R07, architecture, S05, S06 §7, PROGRESS.
 
 ## S18 (скрыть навсегда, «Мои сайты», новый сборщик — установка) — 2026-12-19
 - berry: обновлены `botty_events.py`, страница, пакет (`shell_command`/`script` `botty_events_hide` и `botty_events_site`), `sites.json`; в allowlist Samba (`[global] hosts allow`) добавлен N02 по решению владельца. N02: сборщик из 089a056.
@@ -31,7 +54,7 @@
 - Новости уходят в архив через 5 дней вместо 14 (`--keep-days 5` в пакете HA, решение владельца); подписи на вкладке «Архив» берут срок из данных.
 
 ## S16 (дайджест новостей) — 2026-12-12
-- Репозиторий: `ha/news/` — обработчик `botty_news.py` + 16 тестов, пакет HA, дашборд «Новости», `configuration.news.yaml`, инструкция для агентов `AGENTS-NEWS.md`; S16, ADR-019, roadmap, inventory V13.
+- Репозиторий: `ha/news/` — обработчик `botty_news.py` + 16 тестов, пакет HA, дашборд «Новости», `configuration.news.yaml`, инструкция для агентов `AGENTS-NEWS.md`; S16, ADR-019, roadmap, inventory V14.
 - N01: `config/botty/news/` (root, кроме `inbox/` и `rejected/`), пакет и дашборд в `config/botty/`, `lovelace` + `recorder` в `configuration.yaml`, шара `[botty-news]` в `smb.conf`, HA перезапущен. Бэкапы `~/botty-backups/*.20261212-120[56]-pre-news`.
 - Вкладка «Архив» на дашборде «Новости»: `archive_view.json`, сенсор `sensor.botty_news_archive` (исключен из recorder), 18 тестов.
 
