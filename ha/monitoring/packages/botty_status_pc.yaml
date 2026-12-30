@@ -110,6 +110,14 @@ rest:
         unique_id: botty_pc_check_ollama_model_detail
         value_template: "{{ (value_json.checks.ollama_model.detail or '—')[:250] }}"
         icon: mdi:information-outline
+      - name: "botty_pc check_claude_detail"
+        unique_id: botty_pc_check_claude_detail
+        value_template: "{{ (value_json.checks.claude.detail or '—')[:250] }}"
+        icon: mdi:information-outline
+      - name: "botty_pc check_launcher_detail"
+        unique_id: botty_pc_check_launcher_detail
+        value_template: "{{ (value_json.checks.launcher.detail or '—')[:250] }}"
+        icon: mdi:information-outline
     binary_sensor:
       - name: "botty_pc check ollama"
         unique_id: botty_pc_check_ollama
@@ -118,6 +126,14 @@ rest:
       - name: "botty_pc check ollama_model"
         unique_id: botty_pc_check_ollama_model
         value_template: "{{ value_json.checks.ollama_model.ok }}"
+        device_class: running
+      - name: "botty_pc check claude"
+        unique_id: botty_pc_check_claude
+        value_template: "{{ value_json.checks.claude.ok }}"
+        device_class: running
+      - name: "botty_pc check launcher"
+        unique_id: botty_pc_check_launcher
+        value_template: "{{ value_json.checks.launcher.ok }}"
         device_class: running
 
 template:

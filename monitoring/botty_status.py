@@ -6,6 +6,10 @@
 API:
   GET /health  -> {"ok": true, "host": ...}            (без токена)
   GET /status  -> сводка узла (заголовок Authorization: Bearer <token>)
+  GET /actions -> список действий {id: title} (с токеном)
+  POST /action/<id> -> запуск действия из списка "actions" конфига (с токеном; S17).
+    Произвольных команд нет: команда целиком берется из конфига, тело запроса не читается.
+    Ответ: {"ok", "id", "rc"|"pid", "detail"}; 404 — нет такого действия, 429 — повтор раньше min_interval_s.
 Контракт /status (ключи стабильны, новые добавляются, старые не переименовываются):
   host, agent_version, time, os, uptime_s, cpu_pct, cpu_count, load1, mem_pct, mem_used_mb,
   mem_total_mb, swap_pct, temp_c, throttled, temps{}, disks{name:{pct,free_gb,total_gb}},
@@ -28,9 +32,11 @@ import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-AGENT_VERSION = "1.0"
+AGENT_VERSION = "1.1"
 WINDOWS = os.name == "nt"
 NO_WINDOW = 0x08000000 if WINDOWS else 0  # CREATE_NO_WINDOW: под pythonw не мигать консолью
+# отдельная группа процессов: запущенная программа живет после ответа и после перезапуска агента
+DETACHED = (0x00000008 | 0x00000200) if WINDOWS else 0  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
 
 
 def _run(cmd, timeout=5):
@@ -286,6 +292,18 @@ def _check_command(c):
     return rc == 0, (out or err).splitlines()[0][:80] if (out or err) else f"rc={rc}"
 
 
+def _check_process(c):
+    """Запущен ли процесс: image — имя exe на Windows (claude.exe), имя процесса на Linux."""
+    img = c["image"]
+    if WINDOWS:
+        rc, out, _ = _run(["tasklist", "/FI", f"IMAGENAME eq {img}", "/FO", "CSV", "/NH"])
+        n = sum(1 for line in out.splitlines() if line.lower().startswith(f'"{img.lower()}"'))
+    else:
+        rc, out, _ = _run(["pgrep", "-x", img])
+        n = len(out.split())
+    return n > 0, (f"запущен ({n})" if n else c.get("empty_detail", "не запущен"))
+
+
 def _one_check(c, cfg, cache):
     t0 = time.monotonic()
     try:
@@ -302,6 +320,8 @@ def _one_check(c, cfg, cache):
             ok, detail = _check_hailo(c)
         elif kind == "command":
             ok, detail = _check_command(c)
+        elif kind == "process":
+            ok, detail = _check_process(c)
         else:
             ok, detail = False, f"неизвестный тип {kind}"
     except Exception as e:  # проверка не должна ронять агента
@@ -348,6 +368,55 @@ def collect(cfg):
     return m
 
 
+# ---------- действия (S17) ----------
+
+_last_action = {}
+
+
+def _log_action(cfg, ip, aid, res):
+    path = cfg.get("action_log")
+    if not path:
+        return
+    path = os.path.expandvars(path)
+    try:
+        line = json.dumps({"time": dt.datetime.now().isoformat(timespec="seconds"), "ip": ip,
+                           "id": aid, **res}, ensure_ascii=False)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
+
+
+def run_action(cfg, aid):
+    """Выполнить действие из конфига. Возвращает (http_code, ответ)."""
+    a = (cfg.get("actions") or {}).get(aid)
+    if not a:
+        return 404, {"ok": False, "id": aid, "detail": "нет такого действия"}
+    now = time.monotonic()
+    gap = float(a.get("min_interval_s", 10))
+    if now - _last_action.get(aid, -1e9) < gap:
+        return 429, {"ok": False, "id": aid, "detail": f"повтор не раньше чем через {gap:.0f} с"}
+    _last_action[aid] = now
+    cmd = [os.path.expandvars(x) for x in a["cmd"]]
+    cwd = os.path.expandvars(a["cwd"]) if a.get("cwd") else None
+    try:
+        if a.get("detached"):  # окна и долгие программы: запустить и не ждать
+            p = subprocess.Popen(cmd, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, close_fds=True,
+                                 creationflags=DETACHED | (NO_WINDOW if a.get("hide_window") else 0),
+                                 start_new_session=not WINDOWS)
+            return 200, {"ok": True, "id": aid, "pid": p.pid, "detail": "запущено"}
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True,
+                           timeout=a.get("timeout", 60), creationflags=NO_WINDOW)
+        out = ((r.stdout or "") + (r.stderr or "")).strip().splitlines()
+        return 200, {"ok": r.returncode == 0, "id": aid, "rc": r.returncode,
+                     "detail": (out[-1] if out else "")[:200]}
+    except subprocess.TimeoutExpired:
+        return 200, {"ok": False, "id": aid, "detail": "таймаут"}
+    except OSError as e:
+        return 200, {"ok": False, "id": aid, "detail": f"{type(e).__name__}: {e}"[:200]}
+
+
 # ---------- HTTP ----------
 
 def make_handler(cfg):
@@ -368,18 +437,39 @@ def make_handler(cfg):
             self.end_headers()
             self.wfile.write(b)
 
-        def do_GET(self):
+        def _allowed(self):
             ip = self.client_address[0]
-            if allow and ip not in allow and not ip.startswith("127.") and ip != "::1":
+            return not allow or ip in allow or ip.startswith("127.") or ip == "::1"
+
+        def _authed(self):
+            auth = self.headers.get("Authorization", "")
+            return hmac.compare_digest(auth.encode(), f"Bearer {token}".encode())
+
+        def do_GET(self):
+            if not self._allowed():
                 return self._send(403, {"error": "forbidden"})
             if self.path == "/health":
                 return self._send(200, {"ok": True, "host": cfg["host"]})
-            if self.path != "/status":
+            if self.path not in ("/status", "/actions"):
                 return self._send(404, {"error": "not found"})
-            auth = self.headers.get("Authorization", "")
-            if not hmac.compare_digest(auth.encode(), f"Bearer {token}".encode()):
+            if not self._authed():
                 return self._send(401, {"error": "unauthorized"})
+            if self.path == "/actions":
+                acts = cfg.get("actions") or {}
+                return self._send(200, {k: v.get("title", k) for k, v in acts.items()})
             self._send(200, collect(cfg))
+
+        def do_POST(self):
+            if not self._allowed():
+                return self._send(403, {"error": "forbidden"})
+            if not self.path.startswith("/action/"):
+                return self._send(404, {"error": "not found"})
+            if not self._authed():
+                return self._send(401, {"error": "unauthorized"})
+            aid = self.path[len("/action/"):]
+            code, res = run_action(cfg, aid)
+            _log_action(cfg, self.client_address[0], aid, res)
+            self._send(code, res)
 
     return Handler
 

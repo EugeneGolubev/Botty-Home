@@ -179,11 +179,100 @@ views:
                 name: Ollama
               - entity: sensor.botty_pc_check_ollama_model_detail
                 name: Модель в памяти
+              - entity: binary_sensor.botty_pc_check_claude
+                name: Claude
+              - entity: binary_sensor.botty_pc_check_launcher
+                name: Botty пульт
               - entity: sensor.botty_pc_uptime
                 name: Аптайм
               - entity: sensor.botty_pc_last_update
                 name: Обновлено
                 format: relative
+
+      # S17: разбудить ПК и запустить компоненты (docs/stages/S17.md). Спящий ПК будится сам перед действием.
+      - type: grid
+        cards:
+          - type: heading
+            heading: Управление ПК
+          - type: button
+            name: Разбудить
+            icon: mdi:power
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.botty_pc_wake
+            grid_options: {columns: 4, rows: 2}
+          - type: button
+            name: Claude
+            icon: mdi:robot-outline
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.botty_pc_run
+              data: {id: claude_start}
+            grid_options: {columns: 4, rows: 2}
+          - type: button
+            name: Ollama
+            icon: mdi:play-circle-outline
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.botty_pc_run
+              data: {id: ollama_start}
+            grid_options: {columns: 4, rows: 2}
+          - type: button
+            name: Пульт
+            icon: mdi:view-dashboard-outline
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.botty_pc_run
+              data: {id: launcher_start}
+            grid_options: {columns: 4, rows: 2}
+          - type: button
+            name: Выгрузить Ollama
+            icon: mdi:stop-circle-outline
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.botty_pc_run
+              data: {id: ollama_stop}
+            grid_options: {columns: 4, rows: 2}
+          - type: button
+            name: Включить всё
+            icon: mdi:playlist-play
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.botty_pc_run
+              data: {id: stack_up}
+            grid_options: {columns: 4, rows: 2}
+          - type: button
+            name: Выгрузить всё
+            icon: mdi:playlist-remove
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.botty_pc_run
+              data: {id: stack_down}
+              confirmation:
+                text: "Остановить Ollama, Docker, ComfyUI на ПК? Claude и Botty Status останутся."
+            grid_options: {columns: 4, rows: 2}
+          - type: button
+            name: Усыпить ПК
+            icon: mdi:sleep
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.botty_pc_run
+              data: {id: pc_sleep}
+              confirmation:
+                text: "Усыпить ПК? Разбудить можно кнопкой «Разбудить»."
+            grid_options: {columns: 4, rows: 2}
+          - type: markdown
+            text_only: true
+            content: "<small>Результат — в уведомлениях HA. Статус обновляется через ~15 с после действия.</small>"
+            grid_options: {columns: 12}
 
       # S15: перезагрузка роутера и режим авто-включения S60 (docs/stages/S15.md)
       - type: grid
