@@ -1,5 +1,9 @@
 # История изменений
 
+## Samba на N01 (B06) — 2026-12-30
+- N01: 12 пакетов Samba 4.17.12 deb12u4 → deb12u5 (DLA-5016-1); `smb.conf` и allowlist не менялись, бэкап в `~/botty-backups/20261230-1240-samba-deb12u5-upgrade`.
+- Документы: security.md (SEC-01), roadmap B06 — выполнен, inventory V13, TS-012, PROGRESS.
+
 ## Docker на N01 (B05) — 2026-12-20
 - N01: Docker Engine 29.5.3 → 29.10.2, containerd 2.4.3, Compose 5.8.1, Buildx 0.39.1; перед обновлением архив конфига HA. Все контейнеры поднялись, HA и бот проверены.
 - Документы: security.md (SEC-04), roadmap B05 — выполнен, PROGRESS, inventory N01.
