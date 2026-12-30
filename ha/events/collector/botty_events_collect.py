@@ -6,7 +6,7 @@
      инструкция = AGENTS-EVENTS.md + задание с сегодняшней датой;
   2. берет JSON с событиями из ответа;
   3. открывает каждую ссылку: 404/410 и несуществующие сайты отбрасывает, со страницы берет og:image;
-  4. кладет файл в локальный outbox и отправляет его в SMB-шару N01 `botty-events/inbox`
+  4. кладет файл в локальный outbox и отправляет его в SMB-шару berry `botty-events/inbox`
      (smbclient, гостевой вход). Неотправленное уходит при следующем запуске.
 
 Запуск: botty_events_collect.py --config /etc/botty-events/events.env [--run lodz] [--dry-run] [--no-check]
@@ -77,7 +77,7 @@ def read_token(path: str) -> str:
 
 
 def fetch_sites(cfg: dict) -> list:
-    """Сайты владельца (раздел «Мои сайты» на странице): sites.json в корне шары N01. Нет связи — прошлая копия."""
+    """Сайты владельца (раздел «Мои сайты» на странице): sites.json в корне шары berry. Нет связи — прошлая копия."""
     local = os.path.join(cfg["WORKDIR"], "sites.json")
     os.makedirs(cfg["WORKDIR"], exist_ok=True)
     try:

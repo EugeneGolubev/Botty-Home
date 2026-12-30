@@ -1,6 +1,6 @@
 #!/bin/sh
 # Установка сборщика писем Toddle на N02 (S19). Запуск из каталога ha/toddle/:
-#   sudo sh install-toddle.sh [--smb //<IP N01>/botty-news]
+#   sudo sh install-toddle.sh [--smb //<IP berry>/botty-news]
 # Требует: пользователь botty и claude CLI в его доме (мост подписок, S06 §6), smbclient.
 set -eu
 SMB=""

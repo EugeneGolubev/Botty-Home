@@ -3,7 +3,7 @@
   "bind": "0.0.0.0",
   "port": 8300,
   "token": "<генерирует установщик>",
-  "allow": ["<IP N01>", "<IP N01 Wi-Fi>"],
+  "allow": ["<IP berry>", "<IP berry Wi-Fi>"],
   "disks": {"c": "C:\\", "d": "D:\\"},
   "gpu": "nvidia",
   "warn": {"disk_pct": 90, "mem_pct": 90, "gpu_temp_c": 83},

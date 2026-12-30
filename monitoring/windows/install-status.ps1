@@ -1,11 +1,11 @@
 ﻿# Botty Home S12: агент состояния ПК для дашборда HA. Без прав администратора. Из папки репозитория:
-#   powershell -ExecutionPolicy Bypass -File monitoring\windows\install-status.ps1 -Allow "<IP N01>,<IP N01 Wi-Fi>"
+#   powershell -ExecutionPolicy Bypass -File monitoring\windows\install-status.ps1 -Allow "<IP berry>,<IP berry Wi-Fi>"
 # Что делает:
 #   1) копирует botty_status.py в %USERPROFILE%\botty-status (не AppData, TS-008);
 #   2) status.json создает из config\n03-pc.example.json с новым токеном, если его нет (токен печатается один раз);
 #   3) регистрирует задачу «Botty Status»: старт при входе, перезапуск при падении, без окна (pythonw);
 #   4) запускает задачу и проверяет /health.
-# Брандмауэр (TCP 8300 только с N01) — отдельно, от администратора: monitoring\windows\firewall-status.ps1.
+# Брандмауэр (TCP 8300 только с berry) — отдельно, от администратора: monitoring\windows\firewall-status.ps1.
 # Откат: monitoring\windows\uninstall-status.ps1
 param([Parameter(Mandatory = $true)][string]$Allow)
 $ErrorActionPreference = 'Stop'

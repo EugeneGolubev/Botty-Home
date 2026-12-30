@@ -1,6 +1,6 @@
 #!/bin/sh
 # Установка сборщика афиши на N02. Запуск из каталога ha/events/:
-#   sudo sh collector/install-collector.sh [--smb //<IP N01>/botty-events]
+#   sudo sh collector/install-collector.sh [--smb //<IP berry>/botty-events]
 # Требует: пользователь botty и claude CLI в его доме (мост подписок, S06 §6).
 set -eu
 SMB=""
