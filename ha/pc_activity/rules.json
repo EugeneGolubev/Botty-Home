@@ -1,0 +1,9 @@
+[
+  {"category": "system", "exe": ["explorer.exe", "searchhost.exe", "startmenuexperiencehost.exe", "shellexperiencehost.exe", "systemsettings.exe", "taskmgr.exe", "textinputhost.exe", "applicationframehost.exe"], "title": []},
+  {"category": "video", "exe": ["vlc.exe", "netflix.exe"], "title": ["\\bYouTube\\b", "\\bTwitch\\b", "\\bNetflix\\b", "\\bTikTok\\b", "Кинопоиск", "RUTUBE", "\\bDisney\\+"], "where": "browser"},
+  {"category": "chess", "exe": [], "title": ["chess\\.com", "lichess", "\\bchess\\b", "шахмат", "\\bszachy\\b"]},
+  {"category": "chat", "exe": ["discord.exe", "telegram.exe", "whatsapp.exe", "whatsapp.root.exe", "signal.exe", "viber.exe", "zoom.exe", "ms-teams.exe"], "title": ["\\bDiscord\\b", "\\bWhatsApp\\b", "Telegram Web"], "where": "browser"},
+  {"category": "game", "exe": ["steam.exe", "steamwebhelper.exe", "epicgameslauncher.exe", "minecraft.exe", "minecraft.windows.exe", "minecraftlauncher.exe", "robloxplayerbeta.exe", "fortniteclient-win64-shipping.exe", "leagueclientux.exe", "valorant-win64-shipping.exe", "cs2.exe", "dota2.exe", "gta5.exe", "genshinimpact.exe", "battle.net.exe"], "title": ["^Minecraft", "^Roblox$"], "where": "app"},
+  {"category": "game", "exe": [], "title": ["\\bRoblox\\b", "\\bPoki\\b", "CrazyGames", "Coolmath Games", "\\bY8\\b", "Kizi", "Friv", "Miniclip", "Armor Games", "itch\\.io", "\\w+\\.io\\b", "\\bgames?\\b.*\\bonline\\b", "\\bonline\\b.*\\bgames?\\b", "Яндекс[ .]?Игры", "игры онлайн", "онлайн[- ]игр", "\\bgry online\\b", "GeForce NOW", "Xbox Cloud"], "where": "browser"},
+  {"category": "study", "exe": ["winword.exe", "excel.exe", "powerpnt.exe", "onenote.exe"], "title": ["Google (Docs|Документы|Slides|Презентации|Classroom|Класс)", "Wikipedia", "Википедия", "\\bToddle\\b", "Khan Academy", "Duolingo"], "where": "browser"}
+]

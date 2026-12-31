@@ -2,22 +2,23 @@
 #   powershell -ExecutionPolicy Bypass -File monitoring\windows\install-status.ps1 -Allow "<IP berry>,<IP berry Wi-Fi>"
 # Что делает:
 #   1) копирует botty_status.py в %USERPROFILE%\botty-status (не AppData, TS-008);
-#   2) status.json создает из config\n03-pc.example.json с новым токеном, если его нет (токен печатается один раз);
+#   2) status.json создает из config\n03-pc.example.json (другой ПК: -Template n04-pc2.example.json) с новым токеном, если его нет (токен печатается один раз);
 #   3) регистрирует задачу «Botty Status»: старт при входе, перезапуск при падении, без окна (pythonw);
 #   4) запускает задачу и проверяет /health.
 # Брандмауэр (TCP 8300 только с berry) — отдельно, от администратора: monitoring\windows\firewall-status.ps1.
 # Откат: monitoring\windows\uninstall-status.ps1
-param([Parameter(Mandatory = $true)][string]$Allow)
+param([Parameter(Mandatory = $true)][string]$Allow, [string]$Template = 'n03-pc.example.json')
 $ErrorActionPreference = 'Stop'
+$me = [Security.Principal.WindowsIdentity]::GetCurrent().Name   # по SSH USERDOMAIN = WORKGROUP
 $dir = Join-Path $env:USERPROFILE 'botty-status'
 New-Item -ItemType Directory -Force $dir | Out-Null
-Copy-Item -Force (Join-Path $PSScriptRoot '..\botty_status.py') $dir
+Copy-Item -Force (Join-Path $PSScriptRoot '..\botty_status.py'), (Join-Path $PSScriptRoot '..\botty_activity.py') $dir
 $cfg = Join-Path $dir 'status.json'
 $py = (& py -3 -c "import sys; print(sys.executable)").Trim()
 $pyw = $py -replace 'python\.exe$', 'pythonw.exe'
 if (-not (Test-Path $pyw)) { throw "Не найден $pyw" }
 if (-not (Test-Path $cfg)) {
-    $src = Join-Path $PSScriptRoot '..\config\n03-pc.example.json'
+    $src = Join-Path $PSScriptRoot "..\config\$Template"
     $code = @'
 import json, secrets, sys
 src, dst, allow = sys.argv[1:4]
@@ -32,16 +33,16 @@ print("TOKEN (один раз, в secrets.yaml HA):", c["token"])
     & $py $tmp $src $cfg $Allow
     Remove-Item $tmp
     # только владелец и SYSTEM
-    icacls $cfg /inheritance:r /grant:r "$($env:USERNAME):(R,W)" "SYSTEM:(R)" | Out-Null
+    icacls $cfg /inheritance:r /grant:r "${me}:(R,W)" "*S-1-5-18:(R)" | Out-Null
 } else { Write-Host "$cfg уже есть — не трогаю." }
 
 $name = 'Botty Status'
 $action = New-ScheduledTaskAction -Execute $pyw -Argument "`"$dir\botty_status.py`" `"$cfg`"" -WorkingDirectory $dir
-$trigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User $me
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
     -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) `
     -MultipleInstances IgnoreNew -StartWhenAvailable
-$principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
+$principal = New-ScheduledTaskPrincipal -UserId $me -LogonType Interactive -RunLevel Limited
 Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Settings $settings -Principal $principal `
     -Description 'Botty Home S12: агент состояния ПК для дашборда HA (порт 8300). ADR-018.' -Force | Out-Null
 Stop-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue

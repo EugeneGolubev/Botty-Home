@@ -10,6 +10,8 @@ API:
   POST /action/<id> -> запуск действия из списка "actions" конфига (с токеном; S17).
     Произвольных команд нет: команда целиком берется из конфига, тело запроса не читается.
     Ответ: {"ok", "id", "rc"|"pid", "detail"}; 404 — нет такого действия, 429 — повтор раньше min_interval_s.
+  GET /activity?since=<id> -> журнал активного окна (с токеном; только если в конфиге есть "activity", S21,
+    модуль botty_activity.py рядом с этим файлом)
 Контракт /status (ключи стабильны, новые добавляются, старые не переименовываются):
   host, agent_version, time, os, uptime_s, cpu_pct, cpu_count, load1, mem_pct, mem_used_mb,
   mem_total_mb, swap_pct, temp_c, throttled, temps{}, disks{name:{pct,free_gb,total_gb}},
@@ -29,10 +31,11 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-AGENT_VERSION = "1.1"
+AGENT_VERSION = "1.2"
 WINDOWS = os.name == "nt"
 NO_WINDOW = 0x08000000 if WINDOWS else 0  # CREATE_NO_WINDOW: под pythonw не мигать консолью
 # отдельная группа процессов: запущенная программа живет после ответа и после перезапуска агента
@@ -419,7 +422,7 @@ def run_action(cfg, aid):
 
 # ---------- HTTP ----------
 
-def make_handler(cfg):
+def make_handler(cfg, activity=None):
     token = cfg["token"]
     allow = set(cfg.get("allow") or [])
 
@@ -450,6 +453,14 @@ def make_handler(cfg):
                 return self._send(403, {"error": "forbidden"})
             if self.path == "/health":
                 return self._send(200, {"ok": True, "host": cfg["host"]})
+            url = urllib.parse.urlsplit(self.path)
+            if activity and url.path == "/activity":
+                if not self._authed():
+                    return self._send(401, {"error": "unauthorized"})
+                since = urllib.parse.parse_qs(url.query).get("since", ["0"])[0]
+                if not (since.isascii() and since.isdigit() and len(since) < 16):
+                    return self._send(400, {"error": "since"})
+                return self._send(200, activity.query(int(since)))
             if self.path not in ("/status", "/actions"):
                 return self._send(404, {"error": "not found"})
             if not self._authed():
@@ -492,7 +503,11 @@ def main():
     if "--once" in sys.argv:  # для проверки: печать сводки и выход
         print(json.dumps(collect(cfg), ensure_ascii=False, indent=2))
         return
-    srv = ThreadingHTTPServer((cfg.get("bind", "0.0.0.0"), int(cfg.get("port", 8300))), make_handler(cfg))
+    activity = None
+    if WINDOWS and cfg.get("activity"):
+        from botty_activity import ActivityTracker  # отдельный файл: нужен только на ПК с учётом окон
+        activity = ActivityTracker(cfg["activity"]).start()
+    srv = ThreadingHTTPServer((cfg.get("bind", "0.0.0.0"), int(cfg.get("port", 8300))), make_handler(cfg, activity))
     srv.daemon_threads = True
     srv.serve_forever()
 

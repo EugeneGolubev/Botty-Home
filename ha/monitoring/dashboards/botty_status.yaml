@@ -26,7 +26,7 @@ views:
             grid_options: {columns: 6}
           - type: markdown
             content: |
-              {% set names = {'berry': 'berry', 'ai_pie': 'AI-pie', 'pc': 'ПК'} %}
+              {% set names = {'berry': 'berry', 'ai_pie': 'AI-pie', 'pc': 'ПК', 'pc2': 'ПК 2'} %}
               {% for s in states.sensor | selectattr('entity_id', 'match', 'sensor\.botty_.*_last_update$') %}
               {%- set slug = s.entity_id[13:-12] %}
               {%- set p = 'sensor.botty_' ~ slug ~ '_problems' %}
@@ -186,6 +186,37 @@ views:
               - entity: sensor.botty_pc_uptime
                 name: Аптайм
               - entity: sensor.botty_pc_last_update
+                name: Обновлено
+                format: relative
+
+      # S21: второй ПК; журнал окон — отдельная страница «Экранное время» (docs/stages/S21.md)
+      - type: grid
+        cards:
+          - type: heading
+            heading: ПК 2
+            badges:
+              - entity: binary_sensor.botty_pc2_online
+          - type: gauge
+            entity: sensor.botty_pc2_cpu
+            name: CPU
+            min: 0
+            max: 100
+            severity: {green: 0, yellow: 70, red: 90}
+            grid_options: {columns: 6}
+          - type: gauge
+            entity: sensor.botty_pc2_memory
+            name: RAM
+            min: 0
+            max: 100
+            severity: {green: 0, yellow: 75, red: 90}
+            grid_options: {columns: 6}
+          - type: entities
+            entities:
+              - entity: sensor.botty_pc2_disk_c_free
+                name: Свободно на C
+              - entity: sensor.botty_pc2_uptime
+                name: Аптайм
+              - entity: sensor.botty_pc2_last_update
                 name: Обновлено
                 format: relative
 

@@ -1,0 +1,117 @@
+# Botty Home S21: журнал активного окна ПК 2. Копируется в config/botty/packages/botty_pc_activity.yaml.
+# Адрес и токен — в config/botty/pc_activity/config.json (0600, вне git). PHONE — как в S20.
+# Заголовки окон есть только в атрибутах sensor.botty_pc2_activity: его нет в истории HA и его нельзя
+# открывать ИИ-агентам (exposed entities). В историю идёт только категория.
+command_line:
+  - sensor:
+      name: "botty_pc2 activity"
+      unique_id: botty_pc2_activity
+      icon: mdi:monitor-eye
+      command: "python3 /config/botty/pc_activity/botty_pc_activity.py --root /config/botty/pc_activity"
+      command_timeout: 45
+      scan_interval: 60
+      value_template: "{{ value_json.category }}"
+      json_attributes:
+        - label
+        - name
+        - minutes
+        - online
+        - last_ok
+        - agent_error
+        - background
+        - switches
+        - today
+        - timeline
+        - unknown
+        - days
+        - options
+
+template:
+  - sensor:
+      - name: "botty_pc2 category"
+        unique_id: botty_pc2_category
+        icon: mdi:shape
+        state: "{{ state_attr('sensor.botty_pc2_activity', 'label') or 'Не в сети' }}"
+
+input_boolean:
+  botty_pc2_game_alert:
+    name: "ПК 2: сообщать об игре дольше 3 минут"
+    icon: mdi:bell-ring-outline
+
+input_select:
+  botty_pc2_unknown:
+    name: "ПК 2: что разобрать"
+    options: ["—"]
+  botty_pc2_unknown_category:
+    name: "ПК 2: это"
+    options: ["Шахматы", "Разрешённое", "Игра", "Видео", "Учёба", "Общение", "Система"]
+
+shell_command:
+  # Без оболочки: HA разбирает команду на аргументы. id — 8 знаков hex, категория — из списка выше.
+  botty_pc2_assign: "python3 /config/botty/pc_activity/botty_pc_activity.py --root /config/botty/pc_activity --assign {{ id }} --category {{ category }}"
+
+script:
+  botty_pc2_refresh:
+    alias: "ПК 2: обновить журнал"
+    icon: mdi:refresh
+    mode: single
+    sequence:
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.botty_pc2_activity
+  botty_pc2_assign_selected:
+    alias: "ПК 2: запомнить категорию"
+    icon: mdi:content-save-outline
+    mode: single
+    sequence:
+      - variables:
+          picked: "{{ states('input_select.botty_pc2_unknown') }}"
+      - condition: template
+        value_template: "{{ picked is match('[0-9a-f]{8} ') }}"
+      - action: shell_command.botty_pc2_assign
+        data:
+          id: "{{ picked.split(' ')[0] }}"
+          category: "{{ states('input_select.botty_pc2_unknown_category') }}"
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.botty_pc2_activity
+
+automation:
+  - id: botty_pc2_unknown_options
+    alias: "ПК 2: список неразобранного"
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: sensor.botty_pc2_activity
+        attribute: options
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: template
+        value_template: "{{ (state_attr('sensor.botty_pc2_activity', 'options') or []) | count > 0 }}"
+    actions:
+      - action: input_select.set_options
+        target:
+          entity_id: input_select.botty_pc2_unknown
+        data:
+          options: "{{ state_attr('sensor.botty_pc2_activity', 'options') }}"
+  - id: botty_pc2_game_alert
+    alias: "ПК 2: игра дольше 3 минут"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.botty_pc2_category
+        to: "Игра"
+        for: "00:03:00"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.botty_pc2_game_alert
+        state: "on"
+    actions:
+      - action: notify.mobile_app_PHONE
+        data:
+          title: "ПК 2: игра"
+          message: "{{ state_attr('sensor.botty_pc2_activity', 'name') }}, уже {{ state_attr('sensor.botty_pc2_activity', 'minutes') }} мин"
+          data:
+            tag: botty_pc2_game
+            url: /botty-pc2/today
