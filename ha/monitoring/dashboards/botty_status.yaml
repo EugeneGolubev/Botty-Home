@@ -195,7 +195,12 @@ views:
           - type: heading
             heading: ПК 2
             badges:
+              # Скрытый переход на журнал «Экранное время»: нажатие на бейдж состояния (в сети/нет) открывает
+              # скрытую страницу, без подчёркивания и стрелки. LINK при установке заменить реальным адресом, в git не класть.
               - entity: binary_sensor.botty_pc2_online
+                tap_action:
+                  action: navigate
+                  navigation_path: /botty-LINK/today
           - type: gauge
             entity: sensor.botty_pc2_cpu
             name: CPU
@@ -229,14 +234,9 @@ views:
                 name: Свободно на E
               - entity: sensor.botty_pc2_uptime
                 name: Аптайм
-              # Скрытый переход на журнал «Экранное время»: обычная строка, по нажатию открывает скрытую
-              # страницу. LINK при установке заменить реальным адресом (S21), в git не класть.
               - entity: sensor.botty_pc2_last_update
                 name: Обновлено
                 format: relative
-                tap_action:
-                  action: navigate
-                  navigation_path: /botty-LINK/today
 
       # S17: разбудить ПК и запустить компоненты (docs/stages/S17.md). Спящий ПК будится сам перед действием.
       - type: grid
