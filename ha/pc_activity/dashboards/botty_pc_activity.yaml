@@ -1,0 +1,114 @@
+# Botty Home S21: страница «Экранное время» (YAML-режим, только администраторам). Встроенные карточки.
+title: Сервис
+views:
+  - title: Сегодня
+    path: today
+    visible:
+      - user: OWNER_USER_ID  # id пользователя HA владельца: Настройки → Люди → Пользователи
+    icon: mdi:monitor-eye
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Сейчас
+            icon: mdi:monitor-eye
+          - type: markdown
+            text_only: true
+            content: |
+              {%- set e = 'sensor.botty_pc2_activity' %}
+              {%- set ic = {'chess': '♟️', 'game': '🎮', 'video': '🎬', 'study': '📚', 'allowed': '✅', 'chat': '💬', 'unknown': '❔'} %}
+              ## {{ ic.get(states(e), '⚪') }} {{ state_attr(e, 'label') or 'Нет данных' }}
+              {%- if state_attr(e, 'online') %}
+              {{ state_attr(e, 'name') }} · {{ state_attr(e, 'minutes') }} мин
+              {%- set b = state_attr(e, 'background') or [] %}
+              {%- if b %}
+
+              **Открыто ещё:** {% for i in b %}{{ i.n }}{{ ' (' ~ i.c | lower ~ ')' if i.c != 'Не разобрано' }}{{ ', ' if not loop.last }}{% endfor %}
+              {%- endif %}
+              {%- elif state_attr(e, 'last_ok') %}
+              Последняя связь: {{ state_attr(e, 'last_ok') | timestamp_custom('%d.%m %H:%M') }}
+              {%- endif %}
+              {%- if state_attr(e, 'agent_error') %}
+
+              ⚠️ Ошибка учёта: {{ state_attr(e, 'agent_error') }}
+              {%- endif %}
+          - type: button
+            name: Обновить
+            icon: mdi:refresh
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.botty_pc2_refresh
+            grid_options: {columns: 6, rows: 1}
+          - type: tile
+            entity: input_boolean.botty_pc2_game_alert
+            name: Сообщать об игре
+            grid_options: {columns: 6}
+          - type: heading
+            heading: За сегодня
+            icon: mdi:chart-bar
+          - type: markdown
+            text_only: true
+            content: |
+              {%- set e = 'sensor.botty_pc2_activity' %}
+              {%- for i in state_attr(e, 'today') or [] %}
+              - **{{ i.n }}**: {{ '%d ч %02d мин' | format(i.min // 60, i.min % 60) if i.min >= 60 else i.min ~ ' мин' }}
+              {%- else %}
+              _Пока ничего._
+              {%- endfor %}
+
+              Ушёл из шахмат в игру: **{{ state_attr(e, 'switches') or 0 }}**
+      - type: grid
+        cards:
+          - type: heading
+            heading: Лента дня
+            icon: mdi:timeline-clock-outline
+          - type: markdown
+            text_only: true
+            content: |
+              {%- set ic = {'chess': '♟️', 'game': '🎮', 'video': '🎬', 'study': '📚', 'allowed': '✅', 'chat': '💬', 'unknown': '❔', 'stopped': '⚠️'} %}
+              {%- for i in state_attr('sensor.botty_pc2_activity', 'timeline') or [] %}
+              - {{ i.s }}–{{ i.e }} {{ ic.get(i.c, '⚪') }} {{ i.n }} <small>{{ i.min }} мин</small>
+              {%- else %}
+              _Пока ничего._
+              {%- endfor %}
+      - type: grid
+        cards:
+          - type: heading
+            heading: Не разобрано
+            icon: mdi:help-circle-outline
+          - type: markdown
+            text_only: true
+            content: |
+              {%- for i in state_attr('sensor.botty_pc2_activity', 'unknown') or [] %}
+              - {{ i.n }} <small>{{ i.app }}, {{ i.min }} мин, {{ i.id }}</small>
+              {%- else %}
+              _Всё разобрано._
+              {%- endfor %}
+          - type: entities
+            entities:
+              - entity: input_select.botty_pc2_unknown
+                name: Что
+              - entity: input_select.botty_pc2_unknown_category
+                name: Это
+          - type: button
+            name: Запомнить
+            icon: mdi:content-save-outline
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.botty_pc2_assign_selected
+            grid_options: {columns: 12, rows: 1}
+          - type: heading
+            heading: Прошлые дни, мин
+            icon: mdi:calendar
+          - type: markdown
+            text_only: true
+            content: |
+              | День | ♟️ | 🎮 | 🎬 | ❔ | Уходов |
+              |---|---|---|---|---|---|
+              {%- for d in state_attr('sensor.botty_pc2_activity', 'days') or [] %}
+              | {{ d.d[8:10] }}.{{ d.d[5:7] }} | {{ d.get('chess', 0) | round(0) | int }} | {{ d.get('game', 0) | round(0) | int }} | {{ d.get('video', 0) | round(0) | int }} | {{ d.get('unknown', 0) | round(0) | int }} | {{ d.get('switches', 0) }} |
+              {%- endfor %}

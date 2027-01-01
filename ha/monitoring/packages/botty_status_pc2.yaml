@@ -1,0 +1,111 @@
+# Сгенерировано make_host_package.py из hosts/pc2.json. Узел: ПК 2 (N04): i5-10500, RTX 2060 SUPER.
+rest:
+  - resource: !secret botty_status_url_pc2
+    headers:
+      Authorization: !secret botty_status_auth_pc2
+    scan_interval: 600
+    timeout: 20
+    sensor:
+      - name: "botty_pc2 cpu"
+        unique_id: botty_pc2_cpu
+        value_template: "{{ value_json.cpu_pct }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:cpu-64-bit
+      - name: "botty_pc2 memory"
+        unique_id: botty_pc2_memory
+        value_template: "{{ value_json.mem_pct }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:memory
+        json_attributes:
+          - mem_used_mb
+          - mem_total_mb
+          - swap_pct
+      - name: "botty_pc2 disk_c"
+        unique_id: botty_pc2_disk_c
+        value_template: "{{ value_json.disks.c.pct }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:harddisk
+        json_attributes_path: "$.disks.c"
+        json_attributes:
+          - path
+          - free_gb
+          - total_gb
+      - name: "botty_pc2 disk_c_free"
+        unique_id: botty_pc2_disk_c_free
+        value_template: "{{ value_json.disks.c.free_gb }}"
+        unit_of_measurement: "GB"
+        device_class: data_size
+        state_class: measurement
+        icon: mdi:harddisk
+      - name: "botty_pc2 disk_e"
+        unique_id: botty_pc2_disk_e
+        value_template: "{{ value_json.disks.e.pct }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:harddisk
+        json_attributes_path: "$.disks.e"
+        json_attributes:
+          - path
+          - free_gb
+          - total_gb
+      - name: "botty_pc2 disk_e_free"
+        unique_id: botty_pc2_disk_e_free
+        value_template: "{{ value_json.disks.e.free_gb }}"
+        unit_of_measurement: "GB"
+        device_class: data_size
+        state_class: measurement
+        icon: mdi:harddisk
+      - name: "botty_pc2 gpu_util"
+        unique_id: botty_pc2_gpu_util
+        value_template: "{{ value_json.gpu.util_pct if value_json.gpu else none }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:expansion-card
+      - name: "botty_pc2 gpu_memory"
+        unique_id: botty_pc2_gpu_memory
+        value_template: "{{ value_json.gpu.mem_pct if value_json.gpu else none }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:expansion-card
+        json_attributes_path: "$.gpu"
+        json_attributes:
+          - name
+          - mem_used_mb
+          - mem_total_mb
+          - power_w
+      - name: "botty_pc2 gpu_temperature"
+        unique_id: botty_pc2_gpu_temperature
+        value_template: "{{ value_json.gpu.temp_c if value_json.gpu else none }}"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+      - name: "botty_pc2 uptime"
+        unique_id: botty_pc2_uptime
+        value_template: "{{ (value_json.uptime_s / 86400) | round(1) }}"
+        unit_of_measurement: "d"
+        device_class: duration
+      - name: "botty_pc2 problems"
+        unique_id: botty_pc2_problems
+        value_template: "{{ value_json.problems }}"
+        icon: mdi:alert-circle-outline
+        json_attributes:
+          - warnings
+          - os
+          - throttled
+          - checks_ok
+          - checks_total
+          - agent_version
+      - name: "botty_pc2 last_update"
+        unique_id: botty_pc2_last_update
+        value_template: "{{ value_json.time }}"
+        device_class: timestamp
+
+template:
+  - binary_sensor:
+      - name: "botty_pc2 online"
+        unique_id: botty_pc2_online
+        device_class: connectivity
+        state: "{{ has_value('sensor.botty_pc2_last_update') }}"

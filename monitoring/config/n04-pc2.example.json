@@ -1,0 +1,11 @@
+{
+  "host": "pc2",
+  "bind": "0.0.0.0",
+  "port": 8300,
+  "token": "<генерирует установщик>",
+  "allow": ["<IP berry>", "<IP berry Wi-Fi>"],
+  "disks": {"c": "C:\\"},
+  "warn": {"disk_pct": 90, "mem_pct": 90},
+  "checks": [],
+  "activity": {"interval_s": 5, "idle_s": 300, "keep_days": 7, "db": "%USERPROFILE%\\botty-status\\activity.db"}
+}

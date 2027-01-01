@@ -6,5 +6,5 @@ Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyCo
 Get-CimInstance Win32_Process -Filter "Name='pythonw.exe'" | Where-Object { $_.CommandLine -like '*botty_status.py*' } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 $dir = Join-Path $env:USERPROFILE 'botty-status'
-if ($Purge) { Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue } else { Remove-Item -Force (Join-Path $dir 'botty_status.py') -ErrorAction SilentlyContinue }
+if ($Purge) { Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue } else { Remove-Item -Force (Join-Path $dir 'botty_status.py'), (Join-Path $dir 'botty_activity.py') -ErrorAction SilentlyContinue }
 Write-Host 'Задача «Botty Status» удалена. Правило брандмауэра снимает администратор (см. firewall-status.ps1).'

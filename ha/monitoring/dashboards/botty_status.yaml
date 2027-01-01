@@ -26,7 +26,7 @@ views:
             grid_options: {columns: 6}
           - type: markdown
             content: |
-              {% set names = {'berry': 'berry', 'ai_pie': 'AI-pie', 'pc': 'ПК'} %}
+              {% set names = {'berry': 'berry', 'ai_pie': 'AI-pie', 'pc': 'ПК', 'pc2': 'ПК 2'} %}
               {% for s in states.sensor | selectattr('entity_id', 'match', 'sensor\.botty_.*_last_update$') %}
               {%- set slug = s.entity_id[13:-12] %}
               {%- set p = 'sensor.botty_' ~ slug ~ '_problems' %}
@@ -186,6 +186,55 @@ views:
               - entity: sensor.botty_pc_uptime
                 name: Аптайм
               - entity: sensor.botty_pc_last_update
+                name: Обновлено
+                format: relative
+
+      # S21: второй ПК (docs/stages/S21.md)
+      - type: grid
+        cards:
+          - type: heading
+            heading: ПК 2
+            badges:
+              # Скрытый переход на журнал «Экранное время»: нажатие на бейдж состояния (в сети/нет) открывает
+              # скрытую страницу, без подчёркивания и стрелки. LINK при установке заменить реальным адресом, в git не класть.
+              - entity: binary_sensor.botty_pc2_online
+                tap_action:
+                  action: navigate
+                  navigation_path: /botty-LINK/today
+          - type: gauge
+            entity: sensor.botty_pc2_cpu
+            name: CPU
+            min: 0
+            max: 100
+            severity: {green: 0, yellow: 70, red: 90}
+            grid_options: {columns: 6}
+          - type: gauge
+            entity: sensor.botty_pc2_memory
+            name: RAM
+            min: 0
+            max: 100
+            severity: {green: 0, yellow: 75, red: 90}
+            grid_options: {columns: 6}
+          - type: gauge
+            entity: sensor.botty_pc2_gpu_memory
+            name: VRAM
+            min: 0
+            max: 100
+            severity: {green: 0, yellow: 80, red: 95}
+            grid_options: {columns: 6}
+          - type: entities
+            entities:
+              - entity: sensor.botty_pc2_gpu_util
+                name: Загрузка GPU
+              - entity: sensor.botty_pc2_gpu_temperature
+                name: Температура GPU
+              - entity: sensor.botty_pc2_disk_c_free
+                name: Свободно на C
+              - entity: sensor.botty_pc2_disk_e_free
+                name: Свободно на E
+              - entity: sensor.botty_pc2_uptime
+                name: Аптайм
+              - entity: sensor.botty_pc2_last_update
                 name: Обновлено
                 format: relative
 
@@ -400,6 +449,8 @@ views:
                 name: AI-pie
               - entity: sensor.botty_pc_cpu
                 name: ПК
+              - entity: sensor.botty_pc2_cpu
+                name: ПК 2
           - type: history-graph
             title: Температура, °C
             hours_to_show: 48
@@ -426,6 +477,10 @@ views:
                 name: ПК C
               - entity: sensor.botty_pc_disk_d_free
                 name: ПК D
+              - entity: sensor.botty_pc2_disk_c_free
+                name: ПК 2 C
+              - entity: sensor.botty_pc2_disk_e_free
+                name: ПК 2 E
           - type: history-graph
             title: В сети
             hours_to_show: 48
@@ -436,3 +491,5 @@ views:
                 name: AI-pie
               - entity: binary_sensor.botty_pc_online
                 name: ПК
+              - entity: binary_sensor.botty_pc2_online
+                name: ПК 2
