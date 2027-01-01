@@ -2,8 +2,8 @@
 # Слить с существующими ключами configuration.yaml (lovelace:, recorder: — по одному разу на файл).
 lovelace:
   dashboards:
-    # Нет в меню: открывается только по адресу /botty-service/today
-    botty-service:
+    # Нет в меню: только по точному адресу. LINK при установке заменить случайной строкой (в git не класть)
+    botty-LINK:
       mode: yaml
       title: Сервис
       icon: mdi:wrench-outline
