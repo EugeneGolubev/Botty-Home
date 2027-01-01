@@ -210,10 +210,23 @@ views:
             max: 100
             severity: {green: 0, yellow: 75, red: 90}
             grid_options: {columns: 6}
+          - type: gauge
+            entity: sensor.botty_pc2_gpu_memory
+            name: VRAM
+            min: 0
+            max: 100
+            severity: {green: 0, yellow: 80, red: 95}
+            grid_options: {columns: 6}
           - type: entities
             entities:
+              - entity: sensor.botty_pc2_gpu_util
+                name: Загрузка GPU
+              - entity: sensor.botty_pc2_gpu_temperature
+                name: Температура GPU
               - entity: sensor.botty_pc2_disk_c_free
                 name: Свободно на C
+              - entity: sensor.botty_pc2_disk_e_free
+                name: Свободно на E
               - entity: sensor.botty_pc2_uptime
                 name: Аптайм
               - entity: sensor.botty_pc2_last_update
@@ -461,6 +474,8 @@ views:
                 name: ПК D
               - entity: sensor.botty_pc2_disk_c_free
                 name: ПК 2 C
+              - entity: sensor.botty_pc2_disk_e_free
+                name: ПК 2 E
           - type: history-graph
             title: В сети
             hours_to_show: 48

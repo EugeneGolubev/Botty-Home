@@ -1,4 +1,4 @@
-# Сгенерировано make_host_package.py из hosts/pc2.json. Узел: ПК 2 (N04).
+# Сгенерировано make_host_package.py из hosts/pc2.json. Узел: ПК 2 (N04): i5-10500, RTX 2060 SUPER.
 rest:
   - resource: !secret botty_status_url_pc2
     headers:
@@ -40,6 +40,48 @@ rest:
         device_class: data_size
         state_class: measurement
         icon: mdi:harddisk
+      - name: "botty_pc2 disk_e"
+        unique_id: botty_pc2_disk_e
+        value_template: "{{ value_json.disks.e.pct }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:harddisk
+        json_attributes_path: "$.disks.e"
+        json_attributes:
+          - path
+          - free_gb
+          - total_gb
+      - name: "botty_pc2 disk_e_free"
+        unique_id: botty_pc2_disk_e_free
+        value_template: "{{ value_json.disks.e.free_gb }}"
+        unit_of_measurement: "GB"
+        device_class: data_size
+        state_class: measurement
+        icon: mdi:harddisk
+      - name: "botty_pc2 gpu_util"
+        unique_id: botty_pc2_gpu_util
+        value_template: "{{ value_json.gpu.util_pct if value_json.gpu else none }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:expansion-card
+      - name: "botty_pc2 gpu_memory"
+        unique_id: botty_pc2_gpu_memory
+        value_template: "{{ value_json.gpu.mem_pct if value_json.gpu else none }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:expansion-card
+        json_attributes_path: "$.gpu"
+        json_attributes:
+          - name
+          - mem_used_mb
+          - mem_total_mb
+          - power_w
+      - name: "botty_pc2 gpu_temperature"
+        unique_id: botty_pc2_gpu_temperature
+        value_template: "{{ value_json.gpu.temp_c if value_json.gpu else none }}"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
       - name: "botty_pc2 uptime"
         unique_id: botty_pc2_uptime
         value_template: "{{ (value_json.uptime_s / 86400) | round(1) }}"
