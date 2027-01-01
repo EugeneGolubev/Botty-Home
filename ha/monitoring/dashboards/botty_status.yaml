@@ -189,7 +189,7 @@ views:
                 name: Обновлено
                 format: relative
 
-      # S21: второй ПК; журнал окон — отдельная страница «Экранное время» (docs/stages/S21.md)
+      # S21: второй ПК (docs/stages/S21.md)
       - type: grid
         cards:
           - type: heading

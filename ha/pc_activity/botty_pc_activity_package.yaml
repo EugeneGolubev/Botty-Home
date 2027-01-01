@@ -114,4 +114,4 @@ automation:
           message: "{{ state_attr('sensor.botty_pc2_activity', 'name') }}, уже {{ state_attr('sensor.botty_pc2_activity', 'minutes') }} мин"
           data:
             tag: botty_pc2_game
-            url: /botty-pc2/today
+            url: /botty-service/today

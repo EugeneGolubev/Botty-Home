@@ -1,8 +1,10 @@
 # Botty Home S21: страница «Экранное время» (YAML-режим, только администраторам). Встроенные карточки.
-title: Экранное время
+title: Сервис
 views:
   - title: Сегодня
     path: today
+    visible:
+      - user: OWNER_USER_ID  # id пользователя HA владельца: Настройки → Люди → Пользователи
     icon: mdi:monitor-eye
     type: sections
     max_columns: 3
