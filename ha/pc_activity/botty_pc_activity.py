@@ -27,7 +27,9 @@ from pathlib import Path
 LABELS = {"chess": "Шахматы", "allowed": "Разрешённое", "game": "Игра", "video": "Видео", "study": "Учёба",
           "chat": "Общение", "system": "Система", "unknown": "Не разобрано"}
 BY_LABEL = {v: k for k, v in LABELS.items()}
-SPECIAL = {"locked": "Экран заблокирован", "sleep": "Сон или выключен", "stopped": "Учёт не работал"}
+SPECIAL = {"locked": "Экран заблокирован", "sleep": "Сон или выключен", "stopped": "Нет данных"}
+# "stopped" = пробел, когда агент не писал. Из-за быстрого запуска Windows его не отличить от обычного
+# выключения (TS-015), поэтому подпись нейтральная «Нет данных», а не «учёт отключали».
 PASSIVE_OK = ("game", "video")  # геймпад и просмотр не дают ввода мыши/клавиатуры: простоем не считаем
 BROWSERS = ("chrome.exe", "msedge.exe", "firefox.exe", "opera.exe", "browser.exe", "brave.exe", "vivaldi.exe")
 BROWSER_TAIL = re.compile(r"\s+[-–—]\s+(Google Chrome|(Личный|Personal|Рабочий|Work|Профиль \d+|Profile \d+)?\s*[-–—]?\s*"
