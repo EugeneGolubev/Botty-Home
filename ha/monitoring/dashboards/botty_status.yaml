@@ -431,6 +431,8 @@ views:
                 name: AI-pie
               - entity: sensor.botty_pc_cpu
                 name: ПК
+              - entity: sensor.botty_pc2_cpu
+                name: ПК 2
           - type: history-graph
             title: Температура, °C
             hours_to_show: 48
@@ -457,6 +459,8 @@ views:
                 name: ПК C
               - entity: sensor.botty_pc_disk_d_free
                 name: ПК D
+              - entity: sensor.botty_pc2_disk_c_free
+                name: ПК 2 C
           - type: history-graph
             title: В сети
             hours_to_show: 48
@@ -467,3 +471,5 @@ views:
                 name: AI-pie
               - entity: binary_sensor.botty_pc_online
                 name: ПК
+              - entity: binary_sensor.botty_pc2_online
+                name: ПК 2
